@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>猫と管理人 — 第一关 · 960×540</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    background: #0b0a10;
+    overflow: hidden;
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    color: #cfc8e0;
+  }
+  #wrap { height: 100%; display: flex; align-items: center; justify-content: center; }
+  #screen {
+    position: relative;
+    background: #141220;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px #2a2638, 0 24px 80px rgba(0,0,0,.8);
+    font-size: 16px;
+  }
+  #c { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: absolute; inset: 0; pointer-events: none; opacity: .92; }
+  #topbar {
+    position: absolute; top: .55em; left: .8em; right: .8em;
+    display: flex; align-items: baseline; gap: .9em;
+    font-size: 1em;
+    letter-spacing: .06em;
+    text-shadow: 0 1px 0 #000, 0 0 6px rgba(0,0,0,.8);
+  }
+  #sec { color: #d7cbb5; flex: 1; }
+  #sec.danger { color: #e0777f; animation: blink .7s infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+  #combo { color: #8fe0cf; font-weight: 700; font-size: 1.35em; }
+  #mess { color: #d9d2c4; }
+  #bar { position: absolute; top: 0; left: 0; right: 0; height: 4px; background: #14121b; }
+  #barfill { height: 100%; width: 0%; background: #8fe0cf; opacity: .55; transition: width .08s linear; }
+
+  /* ---------- 覆盖层 ---------- */
+  #overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: .65em;
+    padding: 1.4em;
+    text-align: center;
+    background: rgba(11, 10, 16, .86);
+    backdrop-filter: blur(2px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .18s ease;
+  }
+  #overlay.show { opacity: 1; pointer-events: auto; }
+  h1 {
+    margin: 0; font-size: 2.6em; font-weight: 800; letter-spacing: .1em;
+    color: #efe6d6; text-shadow: 0 2px 0 #000;
+  }
+  h1.rank { font-size: 4.4em; line-height: .9; }
+  h1.rank-S { color: #8fe0cf; }
+  h1.rank-A { color: #a8df8f; }
+  h1.rank-B { color: #c9c2dd; }
+  h1.rank-C { color: #d9b98f; }
+  h1.rank-D { color: #e0777f; }
+  h1.caught { color: #e0777f; font-size: 2.2em; }
+  .sub { margin: 0; font-size: 1em; color: #9f97b8; letter-spacing: .14em; }
+  .how {
+    display: flex; flex-direction: column; gap: .45em;
+    margin: .5em 0 .2em; font-size: 1em; min-width: 15em;
+  }
+  .how div {
+    display: flex; justify-content: space-between; gap: 2em;
+    border-bottom: 1px solid #262233; padding-bottom: .35em;
+  }
+  .how i { font-style: normal; color: #8fe0cf; font-weight: 700; }
+  .how span { color: #b9b2cc; }
+  .warn { margin: .2em 0 0; font-size: .95em; color: #e0777f; letter-spacing: .04em; }
+  .note { margin: .15em 0 0; font-size: .9em; color: #8fe0cf; letter-spacing: .04em; }
+  .tiny { margin: .15em 0 0; font-size: .78em; color: #8a839e; letter-spacing: .03em; }
+  .stats {
+    display: grid; grid-template-columns: 1fr 1fr; gap: .3em 1.6em;
+    font-size: .95em; margin: .6em 0; min-width: 17em;
+  }
+  .stats div {
+    display: flex; justify-content: space-between; gap: 1em;
+    border-bottom: 1px solid #262233; padding-bottom: .25em;
+  }
+  .stats span { color: #8d86a3; }
+  .stats b { color: #efe6d6; }
+  button {
+    margin-top: .4em; padding: .55em 2.2em;
+    font-family: inherit; font-size: 1em; font-weight: 700; letter-spacing: .16em;
+    color: #14121b; background: #8fe0cf; border: 0; border-radius: 2px;
+    cursor: pointer; transition: transform .08s ease, background .12s;
+  }
+  button:hover { background: #a6ecdd; }
+  button:active { transform: translateY(1px); }
+
+  /* ---------- 难度选择（纸卡上的小分段按钮，见 paper.js） ---------- */
+  .diffs {
+    display: flex; align-items: center; gap: .3em;
+    margin-top: .2em;
+  }
+  .diffs span { font-size: .85em; color: #7a654e; letter-spacing: .1em; margin-right: .1em; }
+  .paper .diffs button {
+    margin: 0; padding: .34em .95em;
+    font-size: .8em; letter-spacing: .08em;
+    color: #7a654e; background: transparent;
+    border: 0; border-radius: 1px;
+    box-shadow: inset 0 0 0 1px rgba(122,101,78,.5);
+  }
+  .paper .diffs button:hover { background: rgba(122,101,78,.10); color: #5b4a38; }
+  .paper .diffs button.on {
+    background: #b5483c; color: #f7ead7;
+    box-shadow: 0 .1em 0 rgba(90,30,25,.4);
+  }
+  .paper .diffs button.lock {
+    color: #b9ab93; box-shadow: inset 0 0 0 1px rgba(122,101,78,.28);
+    cursor: not-allowed;
+  }
+  /* 地址参数可以强行把没解锁的困难设为当前档：仍要显示「选中」的底色 */
+  .paper .diffs button.on.lock { color: #f7ead7; }
+  .paper .diffnote { margin: .35em 0 0; font-size: .74em; color: #8a7a63; letter-spacing: .04em; text-align: center; }
+
+  .key { margin: 0; font-size: .8em; color: #5f5977; letter-spacing: .12em; }
+
+  /* ---------- 调试 / 占位说明 ---------- */
+  .lab {
+    position: absolute; white-space: nowrap; pointer-events: none;
+    font-size: .74em; letter-spacing: .03em; line-height: 1.5;
+    color: #efe6d6; background: rgba(10,9,16,.78);
+    padding: .15em .4em; border-radius: 2px;
+  }
+  #dbg { left: .5em; bottom: .5em; color: #ffd9a0; display: none; }
+</style>
+  <link rel="icon" type="image/png" href="favicon.png">
+</head>
+<body>
+<div id="wrap">
+  <div id="screen">
+    <canvas id="c" width="960" height="540"></canvas>
+
+    <div id="hud">
+      <div id="bar"><div id="barfill"></div></div>
+      <div id="topbar">
+        <div id="sec"></div>
+        <div id="combo"></div>
+        <div id="mess"></div>
+      </div>
+    </div>
+
+    <div id="dbg" class="lab"></div>
+
+    <div id="overlay" class="show">
+      <h1>追毛</h1>
+      <p class="sub">第一关 · 家 · 夜　毛を追う</p>
+
+      <div class="how">
+        <div><i>扭头 · 高喵</i><span>点一下</span></div>
+        <div><i>扭屁股 · 中喵</i><span>连打四下</span></div>
+        <div><i>压低 · 低喵</i><span>等到第三拍</span></div>
+      </div>
+
+      <div id="diffslot"></div>
+
+      <p class="note">猫会跑到床上、书桌上——落到哪，三声喵都跟着走。</p>
+      <p class="warn">脚步声响起时手别动——按了算空按，扣分。</p>
+      <button id="btn">开始</button>
+      <button id="cal" class="ghost">校准延迟</button>
+      <button class="ghost" onclick="location.href='hub.html'">回到房间</button>
+      <p class="key">空格 / 点击画面 · 空格是唯一的口令　Esc＝暂停</p>
+    </div>
+  </div>
+</div>
+
+<script src="js/audio.js"></script>
+<script src="js/calibrate.js"></script>
+<script src="js/judge.js"></script>
+<script src="js/difficulty.js"></script>
+<script src="js/coach.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/cat960.js"></script>
+<script src="js/human960.js"></script>
+<script src="js/pause.js"></script>
+<script src="js/film.js"></script>
+<script src="js/home960.js"></script>
+<script src="js/paper.js"></script>
+</body>
+</html>

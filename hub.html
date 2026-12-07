@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>猫と管理人 — 夜の部屋</title>
+<style>
+  :root{
+    --serif: "Yu Mincho", "YuMincho", "MS Mincho", "MSMincho", "SimSun", serif;
+    --sans: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    --mono: "Consolas", "SFMono-Regular", "Courier New", monospace;
+    --cream:#f1e6d3;
+    --ink:#2b211a;
+    --gold:#c9a86a;
+    --red:#b5483c;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:#07060b;overflow:hidden;}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 44%,#14101a 0%,#07060b 74%);}
+  #stage{
+    position:relative;width:960px;height:540px;flex:0 0 auto;
+    background:#0d0b12;
+    box-shadow:0 0 0 1px #2a2433,0 30px 90px rgba(0,0,0,.85);
+    transform-origin:center;
+    overflow:hidden;
+  }
+  #scene{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;}
+
+  /* ---------- 贴在墙上的标题纸 ---------- */
+  #poster{
+    position:absolute;left:24px;top:22px;width:204px;height:92px;
+    padding:12px 14px 10px;
+    background:
+      linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,0) 46%),
+      repeating-linear-gradient(0deg,rgba(120,90,60,.035) 0 1px,transparent 1px 4px),
+      #e9dcc6;
+    color:var(--ink);
+    box-shadow:0 7px 20px rgba(0,0,0,.42),inset 0 0 0 1px rgba(80,55,35,.22);
+    clip-path:polygon(0 0,100% 0,100% 88%,97% 96%,93% 90%,89% 100%,7% 100%,3% 94%,0 98%);
+    transform:rotate(-1.2deg);
+    pointer-events:none;
+  }
+  #poster .seal{
+    position:absolute;right:8px;top:10px;width:32px;height:32px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--red);color:#f7ead7;
+    font-family:var(--serif);font-size:20px;line-height:1;
+    transform:rotate(6deg);
+    box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,240,220,.14);
+  }
+  #poster .jp{
+    font-family:var(--serif);font-weight:700;font-size:25px;line-height:1.1;
+    letter-spacing:.16em;white-space:nowrap;
+  }
+  #poster .roma{
+    margin-top:2px;font-family:var(--mono);font-size:7.5px;letter-spacing:.26em;
+    color:#7a654e;white-space:nowrap;
+  }
+  #poster .bar{
+    width:34px;height:1px;background:var(--red);margin:7px 0 6px;opacity:.9;
+  }
+  #poster .chapter{
+    font-family:var(--sans);font-size:9.5px;letter-spacing:.14em;color:#5b4a38;
+    white-space:nowrap;
+  }
+  #poster .chapter::before{
+    content:"";display:inline-block;width:4px;height:4px;background:var(--red);
+    margin-right:6px;vertical-align:1px;opacity:.8;
+  }
+
+  /* ---------- 底部字幕条 ---------- */
+  #caption{
+    position:absolute;left:0;right:0;bottom:0;height:88px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(8,7,12,0) 0%,rgba(8,7,12,.46) 26%,rgba(8,7,12,.86) 74%,rgba(8,7,12,.95) 100%);
+  }
+  #caption .rule{
+    position:absolute;left:40px;right:40px;top:0;height:1px;
+    background:linear-gradient(90deg,transparent 0%,rgba(201,168,106,.62) 14%,rgba(201,168,106,.62) 86%,transparent 100%);
+  }
+  #capInner{
+    position:absolute;left:40px;right:40px;top:10px;bottom:9px;
+    display:flex;align-items:flex-end;justify-content:space-between;gap:24px;
+    transition:opacity .1s ease,transform .1s ease;
+  }
+  #capInner.swap{opacity:0;transform:translateY(4px);}
+  .capLeft{display:flex;align-items:flex-end;gap:16px;min-width:0;}
+  .beats{display:flex;gap:5px;padding-bottom:3px;}
+  .beat{
+    width:9px;height:9px;border:1px solid rgba(230,210,170,.34);
+    transition:background .12s,box-shadow .12s,border-color .12s;
+  }
+  .beat.on{
+    background:#ffd9a0;border-color:#ffd9a0;
+    box-shadow:0 0 9px rgba(255,200,120,.62);
+  }
+  .meta{min-width:0;}
+  .kicker{
+    font-family:var(--sans);font-size:10px;letter-spacing:.22em;color:var(--gold);
+    text-transform:uppercase;
+  }
+  .title{
+    display:flex;align-items:baseline;gap:10px;margin-top:3px;
+    font-family:var(--serif);font-weight:700;font-size:30px;line-height:1;
+    letter-spacing:.06em;color:var(--cream);
+    text-shadow:0 2px 8px rgba(0,0,0,.6);
+    white-space:nowrap;
+  }
+  .title .jp{
+    font-family:var(--sans);font-weight:400;font-size:11px;letter-spacing:.16em;
+    color:#b9ab93;text-shadow:none;
+  }
+  .line{
+    margin-top:6px;font-family:var(--sans);font-size:11px;letter-spacing:.07em;
+    color:#d0c4ae;text-shadow:0 1px 4px rgba(0,0,0,.7);
+    white-space:nowrap;
+  }
+  .capRight{display:flex;align-items:flex-end;gap:22px;padding-bottom:2px;flex:0 0 auto;}
+  .best{display:flex;flex-direction:column;align-items:center;gap:3px;}
+  .best span{
+    font-family:var(--mono);font-size:7.5px;letter-spacing:.24em;color:#9a8a70;
+  }
+  .best b{
+    width:34px;height:34px;display:flex;align-items:center;justify-content:center;
+    background:var(--red);color:#f7ead7;
+    font-family:var(--serif);font-size:21px;font-weight:700;line-height:1;
+    transform:rotate(-4deg);
+    box-shadow:0 3px 9px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,240,220,.14);
+  }
+  .best b.empty{
+    background:rgba(58,50,48,.55);color:#cfc2a9;
+    box-shadow:inset 0 0 0 1px rgba(201,168,106,.22);
+  }
+
+  /* ---------- 一个角落里挂两关时的纸卡（半額 / 終電） ---------- */
+  .subs{display:none;flex-direction:column;gap:4px;padding-bottom:2px;pointer-events:auto;}
+  .subs.show{display:flex;}
+  .subs button{
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    min-width:126px;padding:3px 7px 3px 10px;
+    border:0;background:#e9dcc6;color:var(--ink);
+    font-family:var(--sans);font-size:10px;letter-spacing:.1em;text-align:left;
+    cursor:pointer;
+    box-shadow:0 2px 7px rgba(0,0,0,.36),inset 0 0 0 1px rgba(80,55,35,.28);
+    clip-path:polygon(0 0,100% 0,100% 100%,5px 100%,0 80%);
+    transform:rotate(-.4deg);
+  }
+  .subs button:nth-child(2){transform:rotate(.5deg);}
+  .subs button:hover{background:#f6ecd9;}
+  .subs button .t{
+    font-family:var(--serif);font-weight:700;font-size:13px;letter-spacing:.12em;
+  }
+  .subs button .r{
+    display:flex;align-items:center;justify-content:center;
+    width:17px;height:17px;flex:0 0 auto;
+    background:var(--red);color:#f7ead7;
+    font-family:var(--serif);font-size:11px;font-weight:700;line-height:1;
+    transform:rotate(-3deg);
+  }
+  .subs button .r.empty{background:rgba(58,50,48,.5);color:#cfc2a9;}
+  .subs button.on{
+    background:var(--red);color:#f7ead7;
+    box-shadow:0 2px 9px rgba(0,0,0,.44),inset 0 0 0 1px rgba(255,240,220,.3);
+  }
+  .subs button.on .r{background:#f7ead7;color:var(--red);}
+  .enter{display:flex;align-items:center;gap:8px;font-family:var(--sans);}
+  .enter kbd{
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:36px;height:20px;padding:0 6px;
+    border:1px solid rgba(241,230,211,.38);border-radius:2px;
+    background:rgba(241,230,211,.07);color:var(--cream);
+    font-family:var(--sans);font-size:9px;letter-spacing:.1em;
+    box-shadow:0 1px 0 rgba(255,255,255,.08),0 2px 5px rgba(0,0,0,.3);
+  }
+  .enter span{font-size:10px;letter-spacing:.16em;color:#cbbfa8;}
+
+  /* ---------- 转场 ---------- */
+  #fade{
+    position:absolute;inset:0;background:#07060b;opacity:0;pointer-events:none;
+    display:flex;align-items:center;justify-content:center;
+    transition:opacity .34s ease;
+  }
+  #fade.show{opacity:1;}
+  #fadeTitle{
+    font-family:var(--serif);font-weight:700;font-size:30px;letter-spacing:.18em;
+    color:var(--cream);
+  }
+  #toast{
+    position:absolute;left:50%;bottom:104px;transform:translateX(-50%);
+    padding:6px 12px;background:rgba(8,7,12,.8);border:1px solid rgba(241,230,211,.2);
+    color:#cfc3ad;font-family:var(--sans);font-size:10px;letter-spacing:.12em;
+    opacity:0;transition:opacity .2s;pointer-events:none;
+  }
+  #toast.show{opacity:1;}
+  #dbg{
+    position:absolute;right:8px;top:8px;display:none;
+    padding:2px 6px;background:rgba(0,0,0,.62);color:#ffd9a0;
+    font-family:var(--mono);font-size:9px;letter-spacing:.04em;
+  }
+
+  /* ---------- 静音开关（右上角，像墙上的一个旧开关） ---------- */
+  #muteBtn{
+    position:absolute;right:20px;top:18px;
+    width:30px;height:30px;padding:0;
+    display:flex;align-items:center;justify-content:center;
+    border:0;border-radius:2px;cursor:pointer;
+    background:rgba(241,230,211,.06);color:#d8cbb4;
+    font-family:var(--serif);font-size:15px;line-height:1;
+    box-shadow:0 2px 8px rgba(0,0,0,.4),inset 0 0 0 1px rgba(241,230,211,.22);
+    transition:background .15s,color .15s,opacity .15s;
+  }
+  #muteBtn:hover{background:rgba(241,230,211,.14);}
+  #muteBtn.off{color:#b5483c;opacity:.85;}
+  #muteBtn.off::after{
+    content:"";position:absolute;left:5px;right:5px;top:50%;height:1px;
+    background:currentColor;transform:rotate(-40deg);
+  }
+</style>
+  <link rel="icon" type="image/png" href="favicon.png">
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="scene" width="960" height="540"></canvas>
+
+    <div id="poster" aria-hidden="true">
+      <div class="seal">猫</div>
+      <div class="jp">猫と管理人</div>
+      <div class="roma">NEKO TO KANRININ</div>
+      <div class="bar"></div>
+      <div class="chapter">第一夜 · 夜の部屋</div>
+    </div>
+
+    <div id="caption">
+      <div class="rule"></div>
+      <div id="capInner">
+        <div class="capLeft">
+          <div class="beats" id="beats">
+            <i class="beat"></i><i class="beat"></i><i class="beat"></i><i class="beat"></i>
+          </div>
+          <div class="meta">
+            <div class="kicker" id="kicker">第一关 · 家 · 夜</div>
+            <div class="title"><span id="titleMain">追毛</span><span class="jp" id="titleSub">毛を追う</span></div>
+            <div class="line" id="line">管理人上楼时，猫不能出声。</div>
+          </div>
+        </div>
+        <div class="capRight">
+          <div class="subs" id="subs"></div>
+          <div class="best" id="bestWrap"><span>BEST</span><b id="best">S</b></div>
+          <div class="enter"><kbd>空格</kbd><span>进入</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+    <div id="dbg"></div>
+    <button id="muteBtn" type="button" title="静音">音</button>
+    <div id="fade"><div id="fadeTitle"></div></div>
+  </div>
+</div>
+
+<script src="js/levels.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/film.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const params = new URLSearchParams(location.search);
+  const FREEZE = params.get('freeze') === '1';
+  const LAUNCH = params.get('launch') !== '0';
+  const CYCLE  = params.get('cycle') !== '0' && !FREEZE;
+  const ROOT   = params.get('root') || '';
+  const SEL0   = params.get('sel');
+  const T_OFFSET = parseFloat(params.get('t')) || 0;
+  const DEBUG  = params.get('debug') === '1';
+
+  const REG = window.NEKO_LEVELS;
+  const LEVELS = REG.levels;
+  const ORDER = REG.order;
+  const BPM = REG.bpm;
+  const BEAT = 60 / BPM;          // 0.545s
+  const BAR  = BEAT * 4;
+
+  const MUTE = params.get('mute') === '1';
+  let audioOn = false;
+  /* audio.js 是顶层 const，浏览器不会把它挂到 window 上（typeof 才安全） */
+  const hasSnd = () => typeof Snd !== 'undefined' && !!Snd;
+  if(MUTE && hasSnd()) Snd.setMuted(true, false);   // 手测用：强制静音，不写进存档
+
+  function unlockAudio(){
+    if(audioOn || !hasSnd()) return audioOn;
+    try{
+      Snd.init();
+      if(Snd.ctx.state === 'suspended') Snd.ctx.resume();
+      audioOn = true;
+    }catch(_){ audioOn = false; }
+    return audioOn;
+  }
+
+  /** 待机时那四颗拍点真的出声：小节第一拍托盘轻响 + 一点低音，其余三拍很轻 */
+  function hubBeat(i){
+    if(!audioOn || !hasSnd() || !Snd.isReady() || Snd.isMuted()) return;
+    const n = Snd.now();
+    if(i === 0){
+      Snd.tock(n, .22);
+      Snd.bass(n, 110, BEAT * 1.4, .05);
+    }else{
+      Snd.tick(n, .4);
+    }
+  }
+
+  /* 右上角「音」开关：只改 master 音量；写进 localStorage，四关开局读同一份 */
+  const muteBtn = document.getElementById('muteBtn');
+  function drawMute(){
+    const m = !!(hasSnd() && Snd.isMuted && Snd.isMuted());
+    muteBtn.classList.toggle('off', m);
+    muteBtn.title = m ? '开声音' : '静音';
+  }
+  function toggleMute(){
+    unlockAudio();
+    if(!hasSnd() || !Snd.setMuted) return;
+    Snd.setMuted(!Snd.isMuted());
+    drawMute();
+    if(!Snd.isMuted()) Snd.tock(Snd.now(), .5);   // 开声的那一下，确认它真的响了
+  }
+  muteBtn.addEventListener('mousemove', ev => ev.stopPropagation());
+  muteBtn.addEventListener('mousedown', ev => ev.stopPropagation());
+  muteBtn.addEventListener('click', ev => {
+    ev.stopPropagation();
+    ev.preventDefault();
+    toggleMute();
+    muteBtn.blur();
+  });
+  drawMute();
+  addEventListener('pointerdown', unlockAudio, { once: true });
+  addEventListener('keydown', unlockAudio, { once: true });
+
+  // 各关结算时写入 localStorage 的最高评价；没有记录就显示「—」
+  function bestOf(id){
+    try{
+      const v = localStorage.getItem(LEVELS[id].saveKey);
+      return v && 'SABCD'.indexOf(v) >= 0 ? v : '—';
+    }catch(_){ return '—'; }
+  }
+
+  /* ---------- 角落与子关卡 ----------
+     一个房间角落可以挂多关（目前社会角落 = 半額 / 終電）。
+     房间站位 / 命中框 / 道具用角落那关自己的；字幕和 BEST 用具体那一关。 */
+  const cornerOf = id => (LEVELS[id] && LEVELS[id].corner) || id;
+  const MEMBERS = {};
+  for (const id of ORDER){
+    MEMBERS[id] = [id];
+    for (const k in LEVELS){
+      if (k !== id && LEVELS[k].corner === id && LEVELS[k].file) MEMBERS[id].push(k);
+    }
+  }
+  const rankOf = v => { const i = 'SABCD'.indexOf(v); return i < 0 ? 99 : i; };
+  function cornerBest(corner){
+    let best = '—';
+    for (const id of (MEMBERS[corner] || [corner])){
+      const v = bestOf(id);
+      if (rankOf(v) < rankOf(best)) best = v;
+    }
+    return best;
+  }
+
+  /* ---------- 终章条件 ----------
+     三个角落都留过成绩（不管好坏）才开终章；三枚印章（社会取两关较高）都在 B 以上就是好结局。
+     枕边会多一封管理人的信，点它进 ending.html。 */
+  const FORCE_END = params.get('end');
+  const ENDING = (() => {
+    const r = ORDER.map(id => cornerBest(id));
+    if (r.some(v => v === '—')){
+      if (!FORCE_END) return null;
+      return { good: FORCE_END !== 'bad' };
+    }
+    return { good: r.every(v => 'SAB'.indexOf(v) >= 0) };
+  })();
+  const END_BOX = { x1: 436, y1: 146, x2: 498, y2: 198 };
+
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+  const stage = document.getElementById('stage');
+  const capInner = document.getElementById('capInner');
+  const beatsEl = document.getElementById('beats');
+  const kickerEl = document.getElementById('kicker');
+  const titleMainEl = document.getElementById('titleMain');
+  const titleSubEl = document.getElementById('titleSub');
+  const lineEl = document.getElementById('line');
+  const bestEl = document.getElementById('best');
+  const bestWrap = document.getElementById('bestWrap');
+  const subsEl = document.getElementById('subs');
+  const posterChapterEl = document.querySelector('#poster .chapter');
+  const fade = document.getElementById('fade');
+  const fadeTitle = document.getElementById('fadeTitle');
+  const toast = document.getElementById('toast');
+  const dbgEl = document.getElementById('dbg');
+  if(DEBUG) dbgEl.style.display = 'block';
+  if(ENDING && posterChapterEl) posterChapterEl.textContent = '終章 · 三枚の印章';
+
+  const room = new Image();
+  const catSheet = new Image();
+  let roomReady = false, catReady = false;
+
+  let t = 0;                 // 场景时钟（秒）
+  let t0 = null;             // 真实时钟起点
+  const picked = {};         // 每个角落上次选的是哪一关
+  function memberOf(corner){
+    const ms = MEMBERS[corner] || [corner];
+    const p = picked[corner];
+    return (p && ms.indexOf(p) >= 0) ? p : ms[0];
+  }
+  let current = (SEL0 && LEVELS[SEL0] && LEVELS[SEL0].file) ? SEL0 : 'home';
+  picked[cornerOf(current)] = current;
+  let hover = null;
+  let lastBar = -1;
+  let lastBeat = -1;
+  let move = null;           // {from,to,t0,dur,hop}
+  let capSwapTimer = 0;
+
+  /* ---------- 场景缩放 ---------- */
+  function fit(){
+    const s = Math.min(innerWidth / 960, innerHeight / 540);
+    stage.style.transform = 'scale(' + s + ')';
+  }
+  addEventListener('resize', fit);
+  fit();
+
+  /* ---------- 工具 ---------- */
+  const clamp = (v,a,b) => Math.max(a, Math.min(b,v));
+  const ease = u => u < .5 ? 4*u*u*u : 1 - Math.pow(-2*u+2,3)/2;
+  const lerp = (a,b,p) => a + (b-a)*p;
+
+  function ellipseGlow(x,y,rx,ry,alpha){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(1, ry/rx);
+    const g = ctx.createRadialGradient(0,0,0,0,0,rx);
+    g.addColorStop(0,'rgba(255,214,150,'+alpha+')');
+    g.addColorStop(.55,'rgba(255,190,120,'+(alpha*.55)+')');
+    g.addColorStop(1,'rgba(255,180,110,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0,0,rx,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function shadowEllipse(x,y,rx,ry,alpha){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(1, ry/rx);
+    const g = ctx.createRadialGradient(0,0,rx*.15,0,0,rx);
+    g.addColorStop(0,'rgba(0,0,0,'+alpha+')');
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0,0,rx,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* ---------- 雨（只在窗格里） ---------- */
+  const PANES = [
+    {x:233,y:50,w:60,h:100},
+    {x:307,y:50,w:80,h:100},
+  ];
+  const drops = [];
+  for(let i=0;i<34;i++){
+    const p = PANES[Math.floor(Math.random()*PANES.length)];
+    drops.push({
+      x: p.x + Math.random()*p.w,
+      y: Math.random()*120,
+      len: 2.5 + Math.random()*4.5,
+      sp: 46 + Math.random()*52,
+      a: .14 + Math.random()*.20,
+    });
+  }
+  function drawRain(time){
+    ctx.save();
+    ctx.beginPath();
+    for(const p of PANES) ctx.rect(p.x,p.y,p.w,p.h);
+    ctx.clip();
+    ctx.lineWidth = 1;
+    for(const d of drops){
+      const yy = 40 + ((d.y + time*d.sp) % 120);
+      ctx.strokeStyle = 'rgba(186,214,255,'+d.a+')';
+      ctx.beginPath();
+      ctx.moveTo(d.x, yy);
+      ctx.lineTo(d.x+1.2, yy-d.len);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* ---------- 桌面道具 ---------- */
+  function drawYarn(x,y){
+    shadowEllipse(x, y+13, 17, 6, .38);
+    ctx.save();
+    ctx.translate(x,y);
+    // 毛线球
+    ctx.fillStyle = '#b4453a';
+    ctx.beginPath(); ctx.arc(0,0,12,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(58,44,34,.92)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(0,0,12,0,Math.PI*2); ctx.stroke();
+    // 缠线
+    ctx.strokeStyle = 'rgba(227,151,120,.9)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(-2,-1,7.4,2.0,5.5); ctx.stroke();
+    ctx.beginPath(); ctx.arc(2,2,5.2,-.4,2.3); ctx.stroke();
+    ctx.strokeStyle = 'rgba(90,24,20,.55)';
+    ctx.beginPath(); ctx.arc(-1,1,9.6,3.4,4.9); ctx.stroke();
+    // 高光
+    ctx.fillStyle = 'rgba(255,190,160,.5)';
+    ctx.fillRect(-6,-7,3,2);
+    // 拖出来的一截线，绕向右边空地（不要藏在猫身后）
+    ctx.strokeStyle = 'rgba(196,90,74,.95)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(11,7);
+    ctx.quadraticCurveTo(26,22,44,20);
+    ctx.quadraticCurveTo(60,18,70,28);
+    ctx.quadraticCurveTo(80,38,96,34);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawBag(x,y){
+    shadowEllipse(x, y+25, 25, 7, .40);
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(1.16,1.16);
+    // 书包主体
+    ctx.fillStyle = '#30364a';
+    ctx.strokeStyle = '#241f1a';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(-17,-16,34,40,4);
+    ctx.fill(); ctx.stroke();
+    // 翻盖
+    ctx.fillStyle = '#414a63';
+    ctx.beginPath(); ctx.roundRect(-17,-16,34,16,4); ctx.fill();
+    ctx.strokeStyle = 'rgba(24,22,26,.7)';
+    ctx.beginPath(); ctx.moveTo(-15,0); ctx.lineTo(15,0); ctx.stroke();
+    // 背带
+    ctx.strokeStyle = '#222839'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-12,-15); ctx.quadraticCurveTo(-6,-26,-1,-16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(12,-15); ctx.quadraticCurveTo(6,-26,1,-16); ctx.stroke();
+    // 拉链 / 反光
+    ctx.strokeStyle = 'rgba(150,160,178,.55)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(-12,-5); ctx.lineTo(-2,-5); ctx.stroke();
+    // 从包里露出一角的考卷
+    ctx.save();
+    ctx.rotate(-.14);
+    ctx.fillStyle = '#efe6d3';
+    ctx.strokeStyle = '#9c8b6f';
+    ctx.beginPath(); ctx.rect(3,-25,15,20); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(181,72,60,.75)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(6,-20); ctx.lineTo(15,-20); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(6,-16); ctx.lineTo(13,-16); ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawFlyer(x,y,time){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(-.05);
+    shadowEllipse(2,28,24,5,.30);
+    // 传单纸
+    ctx.fillStyle = '#e8dcc6';
+    ctx.strokeStyle = '#7a654e';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.rect(-23,-26,46,54); ctx.fill(); ctx.stroke();
+    // 红色半額横条
+    ctx.fillStyle = '#b5483c';
+    ctx.fillRect(-23,-26,46,18);
+    ctx.fillStyle = '#f7ead7';
+    ctx.font = '700 12px "MS Gothic","Yu Gothic","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('半額',0,-16.5);
+    // 便当小图
+    ctx.fillStyle = '#d8c7a5';
+    ctx.strokeStyle = '#80694e';
+    ctx.beginPath(); ctx.rect(-15,1,30,15); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f4efe2';
+    ctx.fillRect(-12,4,11,9);
+    ctx.fillStyle = '#8fae74';
+    ctx.fillRect(-1,4,11,9);
+    ctx.fillStyle = '#b5483c';
+    ctx.fillRect(5,2,6,4);
+    // 小字
+    ctx.fillStyle = '#5b4a38';
+    ctx.font = '9px "Microsoft YaHei",sans-serif';
+    ctx.fillText('20:00  特売',0,24);
+    // 图钉
+    ctx.fillStyle = '#b5483c';
+    ctx.beginPath(); ctx.arc(0,-21,2.4,0,Math.PI*2); ctx.fill();
+    // 选中时的微光
+    const a = .12 + .10*(.5+.5*Math.sin(time*3.2));
+    ellipseGlow(0,-9,27,19,a);
+    ctx.restore();
+  }
+
+  function drawIcons(time){
+    for(const id of ORDER){
+      const ic = LEVELS[id].icon;
+      if(!ic) continue;
+      if(ic.kind === 'yarn') drawYarn(ic.x, ic.y);
+      else if(ic.kind === 'bag') drawBag(ic.x, ic.y);
+      else if(ic.kind === 'flyer') drawFlyer(ic.x, ic.y, time);
+    }
+  }
+
+  /* ---------- 终章：枕边那封信 ---------- */
+  function drawEndingLetter(time){
+    if(!ENDING) return;
+    const x = 466, y = 170;
+    // 一呼一吸的暖光，让人知道这里能点
+    ellipseGlow(x, y + 10, 40, 18, .10 + .05*(.5+.5*Math.sin(time*2.4)));
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-0.05);
+    // 压在枕头上的影子
+    ctx.fillStyle = 'rgba(40,24,14,.20)';
+    ctx.fillRect(-19, 11, 40, 6);
+    // 信封
+    ctx.fillStyle = '#efe3ca';
+    ctx.fillRect(-21, -13, 42, 25);
+    ctx.strokeStyle = 'rgba(122,101,78,.55)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-20.5, -12.5, 41, 24);
+    // 封口折线
+    ctx.beginPath();
+    ctx.moveTo(-20.5, -12.5); ctx.lineTo(0, 3); ctx.lineTo(20.5, -12.5);
+    ctx.closePath();
+    ctx.fillStyle = '#e3d3b6'; ctx.fill();
+    ctx.strokeStyle = 'rgba(122,101,78,.40)'; ctx.stroke();
+    // 红蜡
+    ctx.beginPath(); ctx.arc(0, 5, 3.4, 0, Math.PI*2);
+    ctx.fillStyle = '#b5483c'; ctx.fill();
+    ctx.restore();
+  }
+
+  /* ---------- 猫 ---------- */
+  const CAT_SCALE = 1.12;
+  const WALK_FRAMES = [0,1,2,3];
+
+  function drawCatAt(x,y,face,frame,time,moving){
+    // 地面阴影
+    shadowEllipse(x, y+3, 38, 11, moving ? .24 : .30);
+    const bob = moving ? 0 : Math.max(0, Math.sin(time*1.9))*0.8;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(Math.round(x), Math.round(y - bob));
+    if(face < 0) ctx.scale(-1,1);
+    const sx = (frame % 5) * 136;
+    const sy = Math.floor(frame / 5) * 88;
+    ctx.drawImage(catSheet, sx, sy, 136, 88, -68*CAT_SCALE, -80*CAT_SCALE, 136*CAT_SCALE, 88*CAT_SCALE);
+    ctx.restore();
+  }
+
+  function currentCatPose(time){
+    if(move){
+      const u = (time - move.t0) / move.dur;
+      if(u >= 1){
+        // 落地：清掉移动状态，下一根小节线才能继续自动跳
+        const to = move.to;
+        move = null;
+        const lv = LEVELS[cornerOf(current)];
+        const frames = lv.idle || [8,9,13,14];
+        return {x:to.x, y:to.y, face:lv.spot.face,
+                frame:frames[Math.floor(time/1.65) % frames.length], moving:false};
+      }
+      const p = ease(clamp(u,0,1));
+      const x = lerp(move.from.x, move.to.x, p);
+      const y = lerp(move.from.y, move.to.y, p) - Math.sin(Math.PI*u) * move.hop;
+      const face = move.to.x < move.from.x ? -1 : 1;
+      let frame;
+      if(move.hop > 15 && u > .35 && u < .68) frame = 4;
+      else frame = WALK_FRAMES[Math.floor(time*10) % WALK_FRAMES.length];
+      return {x,y,face,frame,moving:true};
+    }
+    const lv = LEVELS[cornerOf(current)];
+    const spot = lv.spot;
+    const frames = lv.idle || [8,9,13,14];
+    const frame = frames[Math.floor(time/1.65) % frames.length];
+    return {x:spot.x, y:spot.y, face:spot.face, frame, moving:false};
+  }
+
+  /* ---------- 主渲染 ---------- */
+  function render(time){
+    ctx.clearRect(0,0,960,540);
+    ctx.imageSmoothingEnabled = false;
+
+    if(roomReady){
+      ctx.drawImage(room,0,0,960,540);
+    }else{
+      const g = ctx.createLinearGradient(0,0,0,540);
+      g.addColorStop(0,'#2b211a'); g.addColorStop(1,'#0d0b12');
+      ctx.fillStyle = g; ctx.fillRect(0,0,960,540);
+    }
+
+    drawRain(time);
+
+    // 窗外的冷光 + 台灯的暖光
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const cool = ctx.createRadialGradient(310,102,10,310,102,190);
+    cool.addColorStop(0,'rgba(110,150,225,.055)');
+    cool.addColorStop(1,'rgba(110,150,225,0)');
+    ctx.fillStyle = cool; ctx.fillRect(190,0,260,250);
+
+    const lampA = .075 + .018*Math.sin(time*2.1);
+    const warm = ctx.createRadialGradient(252,224,4,252,224,150);
+    warm.addColorStop(0,'rgba(255,196,120,'+lampA+')');
+    warm.addColorStop(.5,'rgba(255,180,100,'+(lampA*.45)+')');
+    warm.addColorStop(1,'rgba(255,170,90,0)');
+    ctx.fillStyle = warm; ctx.fillRect(90,90,330,360);
+
+    // 灯光里的浮尘
+    for(let i=0;i<16;i++){
+      const px = 220 + ((i*73 + time*7 + Math.sin(time*0.6+i)*14) % 230);
+      const py = 210 + ((i*41 + time*4 + Math.sin(time*0.9+i*2)*10) % 200);
+      ctx.fillStyle = 'rgba(255,228,182,'+(.05 + (i%4)*.022)+')';
+      ctx.fillRect(px,py,1,1);
+    }
+    ctx.restore();
+
+    drawIcons(time);
+    drawEndingLetter(time);
+
+    // 选中物件脚下的暖光
+    const lv = LEVELS[cornerOf(current)];
+    ellipseGlow(lv.spot.x, lv.spot.y + 2, lv.glow.rx, lv.glow.ry,
+                .13 + .045*(.5+.5*Math.sin(time*3.4)));
+
+    const pose = currentCatPose(time);
+    drawCatAt(pose.x, pose.y, pose.face, pose.frame, time, pose.moving);
+
+    // 暗角
+    const vig = ctx.createRadialGradient(480,270,240,480,270,620);
+    vig.addColorStop(0,'rgba(6,5,10,0)');
+    vig.addColorStop(.72,'rgba(6,5,10,.20)');
+    vig.addColorStop(1,'rgba(6,5,10,.60)');
+    ctx.fillStyle = vig; ctx.fillRect(0,0,960,540);
+
+    if (window.NEKO_FILM) NEKO_FILM(ctx);
+  }
+
+  /* ---------- 状态机 ---------- */
+  function select(id, animate=true){
+    if(!LEVELS[id] || !LEVELS[id].file || id === current) return;
+    const corner = cornerOf(id);
+    const sameCorner = cornerOf(current) === corner;
+    const fromSpot = currentCatPose(t);
+    current = id;
+    picked[corner] = id;
+    const to = LEVELS[corner].spot;
+    if(animate){
+      // 换角落才让猫跳；同一角落换子关只换字幕，猫留在原地
+      if(!sameCorner){
+        const dist = Math.hypot(to.x - fromSpot.x, to.y - fromSpot.y);
+        move = {
+          from:{x:fromSpot.x, y:fromSpot.y},
+          to:{x:to.x, y:to.y},
+          t0:t,
+          dur: clamp(.38 + dist/1200, .38, .76),
+          hop: clamp(8 + dist*.055, 10, 34),
+        };
+      }
+    }else if(!sameCorner){
+      move = null;
+    }
+    updateCaption(true);
+    // 选中一声轻响；等用户先有过一次输入（浏览器才允许出声）
+    if(audioOn && animate) Snd.tock(Snd.now(), sameCorner ? .4 : .55);
+  }
+
+  function updateCaption(animate){
+    const lv = LEVELS[current];
+    const apply = () => {
+      kickerEl.textContent = lv.kicker;
+      titleMainEl.textContent = lv.title;
+      titleSubEl.textContent = lv.sub;
+      lineEl.textContent = lv.line;
+      const b = bestOf(current);
+      bestEl.textContent = b;
+      bestEl.classList.toggle('empty', b === '—');
+      updateSubs();
+    };
+    if(!animate){ apply(); return; }
+    capInner.classList.add('swap');
+    clearTimeout(capSwapTimer);
+    capSwapTimer = setTimeout(() => {
+      apply();
+      capInner.classList.remove('swap');
+    }, 110);
+  }
+
+  /* 角落挂了两关时，字幕右侧列出两张纸卡；单关角落维持原来那枚 BEST 印 */
+  function updateSubs(){
+    const corner = cornerOf(current);
+    const ms = MEMBERS[corner] || [corner];
+    const multi = ms.length > 1;
+    subsEl.classList.toggle('show', multi);
+    bestWrap.style.display = multi ? 'none' : '';
+    if(!multi){ subsEl.innerHTML = ''; return; }
+    subsEl.innerHTML = ms.map(id => {
+      const b = bestOf(id);
+      return '<button type="button" data-id="' + id + '"' +
+             (id === current ? ' class="on"' : '') + '>' +
+             '<span class="t">' + LEVELS[id].title + '</span>' +
+             '<span class="r' + (b === '—' ? ' empty' : '') + '">' + b + '</span>' +
+             '</button>';
+    }).join('');
+  }
+
+  function nextLevel(){
+    const corner = cornerOf(current);
+    const i = (ORDER.indexOf(corner) + 1) % ORDER.length;
+    select(memberOf(ORDER[i]), true);
+  }
+
+  function enter(id=current){
+    unlockAudio();
+    // 进关前一声「走吧」：托盘响一下，猫应一声
+    if(audioOn){
+      const n = Snd.now();
+      Snd.tock(n, .8);
+      Snd.meow(n + .05, 'tap');
+    }
+    if(!LAUNCH){
+      toast.textContent = '预览模式 · 不跳转';
+      toast.classList.add('show');
+      clearTimeout(enter._t);
+      enter._t = setTimeout(()=>toast.classList.remove('show'), 1600);
+      return;
+    }
+    const lv = LEVELS[id];
+    fadeTitle.textContent = lv.title;
+    fade.classList.add('show');
+    setTimeout(() => { location.href = ROOT + lv.file + '?from=hub'; }, 420);
+  }
+
+  /* 点枕边的信 → 终章 */
+  function openEnding(){
+    unlockAudio();
+    if(!LAUNCH){
+      toast.textContent = '预览模式 · 不跳转';
+      toast.classList.add('show');
+      clearTimeout(enter._t);
+      enter._t = setTimeout(()=>toast.classList.remove('show'), 1600);
+      return;
+    }
+    if(audioOn){
+      const n = Snd.now();
+      Snd.tock(n, .7);
+    }
+    fadeTitle.textContent = '終章';
+    fade.classList.add('show');
+    setTimeout(() => { location.href = ROOT + 'ending.html'; }, 420);
+  }
+
+  /* ---------- 输入 ---------- */
+  function stagePoint(ev){
+    const r = stage.getBoundingClientRect();
+    return {x:(ev.clientX-r.left)/r.width*960, y:(ev.clientY-r.top)/r.height*540};
+  }
+  function hitAt(p){
+    for(const id of ORDER){
+      const h = LEVELS[id].hit;
+      if(p.x>=h.x1 && p.x<=h.x2 && p.y>=h.y1 && p.y<=h.y2) return id;
+    }
+    return null;
+  }
+
+  stage.addEventListener('mousemove', ev => {
+    const corner = hitAt(stagePoint(ev));
+    const id = corner ? memberOf(corner) : null;
+    if(id !== hover){
+      hover = id;
+      if(id) select(id, true);
+    }
+  });
+  stage.addEventListener('mouseleave', () => { hover = null; });
+  stage.addEventListener('click', ev => {
+    const p = stagePoint(ev);
+    if(ENDING && p.x>=END_BOX.x1 && p.x<=END_BOX.x2 && p.y>=END_BOX.y1 && p.y<=END_BOX.y2){
+      openEnding();
+      return;
+    }
+    const corner = hitAt(p);
+    if(corner){
+      const id = memberOf(corner);
+      select(id, true);
+      enter(id);
+    }else{
+      enter(current);
+    }
+  });
+
+  /* 两张纸卡自己接管点击，别冒泡成「进入」 */
+  subsEl.addEventListener('mousemove', ev => ev.stopPropagation());
+  subsEl.addEventListener('click', ev => {
+    ev.stopPropagation();
+    const btn = ev.target.closest('button[data-id]');
+    if(btn) select(btn.dataset.id, true);
+  });
+  addEventListener('keydown', ev => {
+    if(ev.code === 'Space' || ev.key === ' '){
+      ev.preventDefault();
+      enter(current);
+    }
+  });
+
+  /* ---------- 时钟 ---------- */
+  function tick(now){
+    if(t0 === null) t0 = now - T_OFFSET*1000;
+    t = FREEZE ? 0 : Math.max(0, (now - t0) / 1000);
+    const beatF = t / BEAT;
+    const beat = Math.floor(beatF);
+    const bar = Math.floor(beat / 4);
+    const beatIndex = ((beat % 4) + 4) % 4;
+
+    if(beatIndex !== lastBeat){
+      lastBeat = beatIndex;
+      const dots = beatsEl.children;
+      for(let i=0;i<4;i++) dots[i].classList.toggle('on', i === beatIndex);
+      hubBeat(beatIndex);
+    }
+    if(bar !== lastBar){
+      lastBar = bar;
+      if(CYCLE && !hover && bar >= 2 && !move) nextLevel();
+    }
+    if(DEBUG) dbgEl.textContent = `t=${t.toFixed(2)} beat=${beat} bar=${bar} ${current} ${move?'MOVE':'idle'}`;
+    render(t);
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------- 启动 ---------- */
+  room.onload = () => { roomReady = true; };
+  catSheet.onload = () => { catReady = true; };
+  room.onerror = () => { roomReady = false; };
+  catSheet.onerror = () => { catReady = false; };
+  room.src = 'art/room-formal.png';
+  catSheet.src = 'art/cat-sheet.png';
+
+  updateCaption(false);
+  if(ENDING){
+    setTimeout(() => {
+      toast.textContent = '三枚印章都齐了 · 枕边有一封信';
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2600);
+    }, 900);
+  }
+  if(FREEZE){
+    // 定格：给截图用
+    t = 0;
+    if(SEL0 && LEVELS[SEL0] && LEVELS[SEL0].file){
+      current = SEL0;
+      picked[cornerOf(current)] = current;
+    }
+    updateCaption(false);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
