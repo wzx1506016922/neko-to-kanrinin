@@ -6,6 +6,8 @@
 
 **制作笔记 / Case study → [case.html](https://wzx1506016922.github.io/neko-to-kanrinin/case.html)** — 设计方法、六关结构、关键迭代与实现。
 
+**45 秒实机实录（含音轨）→ [case.html#gameplay](https://wzx1506016922.github.io/neko-to-kanrinin/case.html#gameplay)** — Canvas 画面 + Web Audio 输出，自动演奏普通谱，从第 14 小节跑到收尾。
+
 [![猫と管理人](cover.png)](https://wzx1506016922.github.io/neko-to-kanrinin/)
 
 ## 六关 + 终章

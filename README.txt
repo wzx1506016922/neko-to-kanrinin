@@ -8,7 +8,7 @@
 双击 index.html 进入展示页，点「进入房间」开始。
 也可以直接双击 hub.html，从夜里的房间选关。
 
-想看设计说明：双击 case.html（制作笔记 / Case study）。
+想看设计说明或实机片段：双击 case.html（制作笔记 / Case study）。
 
 推荐 Chrome / Edge / Firefox。不需要安装，不需要服务器。
 所有图片、脚本、页面都在这个文件夹里。
@@ -47,4 +47,4 @@ band.html           学校 · 合わせ
 ending.html         终章
 js/                 游戏脚本（经典脚本，无模块、无构建）
 art/                精灵表与房间底图
-shots/              展示页截图
+shots/              展示页截图与 45 秒实机录制（demo-home.mp4）

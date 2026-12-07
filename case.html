@@ -11,6 +11,10 @@
 <meta property="og:description" content="把六段短剧，做成能跟拍的节奏游戏。设计方法、六关结构、关键迭代与实现细节。">
 <meta property="og:url" content="https://wzx1506016922.github.io/neko-to-kanrinin/case.html">
 <meta property="og:image" content="https://wzx1506016922.github.io/neko-to-kanrinin/shots/hub.png">
+<meta property="og:video" content="https://wzx1506016922.github.io/neko-to-kanrinin/shots/demo-home.mp4">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="960">
+<meta property="og:video:height" content="540">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="favicon.png">
 <style>
@@ -197,6 +201,39 @@
   .figure img{width:100%;aspect-ratio:16/9;object-fit:cover;image-rendering:pixelated}
   .figure figcaption{display:flex;justify-content:space-between;gap:12px;margin:9px 2px 0;font:10px/1.5 var(--mono);color:var(--muted)}
   .figure figcaption b{font-weight:600;color:var(--ink-2)}
+
+  /* ---------- gameplay / 实录 ---------- */
+  .demo-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.55fr);gap:28px;align-items:start}
+  .demo-frame{
+    margin:0;border:1px solid #2b2420;background:#0e0c12;padding:9px;
+    box-shadow:0 22px 50px rgba(36,28,22,.16)
+  }
+  .demo-frame video{display:block;width:100%;aspect-ratio:16/9;background:#000;image-rendering:pixelated}
+  .print-still{display:none}
+  .demo-frame figcaption{
+    display:flex;justify-content:space-between;gap:12px;margin:9px 2px 0;
+    font:10px/1.5 var(--mono);color:rgba(238,225,201,.55)
+  }
+  .demo-frame figcaption b{font-weight:600;color:rgba(238,225,201,.82)}
+  .demo-side{padding-top:2px}
+  .demo-side p{margin:0 0 18px;font-size:13px;line-height:1.9;color:var(--ink-2)}
+  .demo-side p strong{color:var(--ink)}
+  .demo-cues{list-style:none;margin:0 0 18px;padding:0;border-top:1px solid var(--line)}
+  .demo-cues li{
+    display:grid;grid-template-columns:54px 1fr;gap:8px;padding:10px 0;
+    border-bottom:1px solid var(--line);font-size:11.5px;line-height:1.65;color:var(--ink-2)
+  }
+  .demo-cues b{font:700 10px/1.7 var(--mono);letter-spacing:.05em;color:var(--red)}
+  .demo-cues strong{color:var(--ink);font-weight:600}
+  .demo-note{
+    padding:14px 15px;background:rgba(36,28,22,.05);border-left:2px solid var(--red);
+    font:10.5px/1.7 var(--mono);color:var(--muted)
+  }
+  .demo-dl{
+    display:inline-flex;align-items:center;gap:6px;margin-top:14px;padding-bottom:2px;
+    font:10px/1.4 var(--mono);color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--line-strong)
+  }
+  .demo-dl:hover{color:var(--red);border-color:var(--red)}
 
   .constraints{
     display:grid;grid-template-columns:repeat(2,1fr);gap:1px;margin:34px 0 0;
@@ -385,6 +422,7 @@
     .stat:nth-child(2){border-right:0}
     .stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
     .two,.system{grid-template-columns:1fr}
+    .demo-grid{grid-template-columns:1fr;gap:20px}
     .principles{grid-template-columns:1fr}
     .levels{grid-template-columns:repeat(2,1fr)}
     .iter{grid-template-columns:78px 1fr;grid-template-areas:"num before" "num after" "lesson lesson"}
@@ -415,6 +453,7 @@
     .sec-head{flex-wrap:wrap;gap:8px 12px}
     .sec-head .aside{margin-left:0;flex:1 1 100%}
     .lead{font-size:14px}
+    .demo-frame figcaption{flex-direction:column;gap:2px}
     .cue{padding:22px 16px 20px}
     .cue-line{grid-template-columns:44px minmax(64px,1fr) 40px minmax(64px,1fr) 34px;gap:5px}
     .cue-node{font-size:10.5px;padding:7px 4px;min-height:42px}
@@ -463,6 +502,18 @@
     .pull span{font-size:7pt;margin-top:4px}
     .figure{padding:5px;box-shadow:none;break-inside:avoid}
     .figure figcaption{font-size:7pt;margin-top:4px}
+    .demo-grid{grid-template-columns:1fr;gap:10px}
+    .demo-frame{padding:5px;box-shadow:none}
+    .demo-frame video{display:none}
+    .print-still{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;image-rendering:auto}
+    .demo-frame figcaption{color:#555;font-size:7pt;margin-top:4px}
+    .demo-frame figcaption b{color:#111}
+    .demo-side p{font-size:8.5pt;line-height:1.55;margin-bottom:6px}
+    .demo-cues{margin-bottom:8px}
+    .demo-cues li{padding:5px 0;font-size:8pt;line-height:1.45}
+    .demo-cues b{font-size:7pt}
+    .demo-note{font-size:7.5pt;line-height:1.5;padding:6px 8px}
+    .demo-dl{font-size:7pt;margin-top:6px}
     .constraints{margin-top:10px}
     .constraint{padding:7px 8px}
     .constraint b{font-size:7pt;margin-bottom:3px}
@@ -585,6 +636,7 @@
   </section>
 
   <nav class="toc" aria-label="目录">
+    <a href="#gameplay"><b>▷</b>45 秒实录</a>
     <a href="#start"><b>01</b>起点与约束</a>
     <a href="#method"><b>02</b>设计方法</a>
     <a href="#levels"><b>03</b>六关结构</a>
@@ -599,6 +651,43 @@
     <div class="stat"><div class="n">70–77<small>秒</small></div><p>一局打完，失败不中断；D 才是「出事」。</p></div>
     <div class="stat"><div class="n">18<small>组自测</small></div><p>六关 × 三档，自动演奏全部 S、零漏拍。</p></div>
   </div>
+
+  <section class="section" id="gameplay">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="no">GAMEPLAY / 实录</span>
+        <h2>45 秒，先看一局。</h2>
+        <span class="aside">真实 Canvas 画面 + Web Audio</span>
+      </div>
+      <div class="demo-grid">
+        <figure class="demo-frame">
+          <img class="print-still" src="shots/demo-poster.jpg" alt="家关画面：管理人上楼时，主角蹲在床边屏住呼吸，猫睡在脚边">
+          <video controls preload="metadata" poster="shots/demo-poster.jpg" playsinline>
+            <source src="shots/demo-home.mp4" type="video/mp4">
+            你的浏览器不支持视频播放，<a href="shots/demo-home.mp4">点此下载 MP4</a>。
+          </video>
+          <figcaption>
+            <span><b>家 · 追毛</b> / 普通谱 / 自动演奏</span>
+            <span>45 秒 · 960×540 · 含音轨</span>
+          </figcaption>
+        </figure>
+        <div class="demo-side">
+          <p>
+            这一段是从第 14 小节直接跑到底的实机录制，<strong>未剪辑、未逐帧合成</strong>。
+            画面是 Canvas，声音是 Web Audio 主总线；自动演奏只负责在正确的一拍出手，空拍保持安静。
+          </p>
+          <ol class="demo-cues">
+            <li><b>0:02</b><span><strong>拦截。</strong>猫先跑到墙边叫一声；玩家要在第 3 拍才伸手，早一点都不行。</span></li>
+            <li><b>0:15</b><span><strong>四连。</strong>四拍连续按键，对应猫从床尾跑到门口的四步。</span></li>
+            <li><b>0:26</b><span><strong>屏住呼吸。</strong>管理人在楼上，整段没有判定点；任何输入都算出声。</span></li>
+            <li><b>0:37</b><span><strong>收尾。</strong>门关上前最后三下追毛，然后一局结束。</span></li>
+          </ol>
+          <p class="demo-note">录制：headless Chrome · canvas.captureStream + WebAudio → MediaRecorder（H.264 / AAC）。没有后期配音。</p>
+          <a class="demo-dl" href="shots/demo-home.mp4" download>下载 MP4 · 3.7 MB ↓</a>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <section class="section" id="start">
     <div class="wrap">
