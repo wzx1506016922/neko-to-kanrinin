@@ -4,6 +4,8 @@
 
 **在线游玩 → [wzx1506016922.github.io/neko-to-kanrinin](https://wzx1506016922.github.io/neko-to-kanrinin/)**
 
+**制作笔记 / Case study → [case.html](https://wzx1506016922.github.io/neko-to-kanrinin/case.html)** — 设计方法、六关结构、关键迭代与实现。
+
 [![猫と管理人](cover.png)](https://wzx1506016922.github.io/neko-to-kanrinin/)
 
 ## 六关 + 终章

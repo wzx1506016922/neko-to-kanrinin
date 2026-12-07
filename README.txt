@@ -8,6 +8,8 @@
 双击 index.html 进入展示页，点「进入房间」开始。
 也可以直接双击 hub.html，从夜里的房间选关。
 
+想看设计说明：双击 case.html（制作笔记 / Case study）。
+
 推荐 Chrome / Edge / Firefox。不需要安装，不需要服务器。
 所有图片、脚本、页面都在这个文件夹里。
 
@@ -34,6 +36,7 @@ Esc                暂停 / 继续（窗口失焦会自动暂停）
 文件
 ----------------------------------------
 index.html          展示页
+case.html           制作笔记 / Case study
 hub.html            夜里的房间（选关）
 home960.html        家 · 追毛
 intercom.html       家 · インターホン

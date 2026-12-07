@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>制作笔记 · 猫と管理人 — 六段能跟拍的短剧</title>
+<meta name="description" content="《猫と管理人》制作笔记：一个零构建像素节奏游戏的设计方法、六关结构、关键迭代与实现细节。">
+<link rel="canonical" href="https://wzx1506016922.github.io/neko-to-kanrinin/case.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="制作笔记 · 猫と管理人">
+<meta property="og:description" content="把六段短剧，做成能跟拍的节奏游戏。设计方法、六关结构、关键迭代与实现细节。">
+<meta property="og:url" content="https://wzx1506016922.github.io/neko-to-kanrinin/case.html">
+<meta property="og:image" content="https://wzx1506016922.github.io/neko-to-kanrinin/shots/hub.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+  :root{
+    --night:#0e0c12;
+    --night-2:#17131c;
+    --ink:#241c16;
+    --ink-2:#3b2f25;
+    --paper:#efe4d0;
+    --paper-2:#e7d8bf;
+    --paper-3:#f7eddb;
+    --red:#b53b31;
+    --red-2:#8f2c24;
+    --muted:#75624f;
+    --line:rgba(36,28,22,.17);
+    --line-strong:rgba(36,28,22,.31);
+    --serif:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Songti SC","Noto Serif SC",Georgia,serif;
+    --sans:"Yu Gothic","Hiragino Sans","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:ui-monospace,"Cascadia Code","SFMono-Regular",Consolas,monospace;
+    --max:1120px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;color:var(--ink);background:
+      radial-gradient(circle at 18% -8%,#fbf2e2 0,transparent 48%),
+      radial-gradient(circle at 92% 12%,rgba(181,59,49,.055) 0,transparent 32%),
+      repeating-linear-gradient(0deg,rgba(36,28,22,.022) 0 1px,transparent 1px 5px),
+      var(--paper);
+    font:15px/1.85 var(--sans);-webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--red);color:var(--paper-3)}
+  a{color:inherit}
+  img{display:block;max-width:100%}
+  .wrap{width:min(var(--max),calc(100% - 56px));margin:0 auto}
+  .mono{font-family:var(--mono)}
+  .red{color:var(--red)}
+
+  /* ---------- top bar ---------- */
+  .top{
+    border-bottom:1px solid var(--line);
+    background:rgba(239,228,208,.86);
+    backdrop-filter:blur(8px);
+  }
+  .top .wrap{height:56px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+  .brand{display:flex;align-items:center;gap:11px;text-decoration:none;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+  .brand .seal{
+    width:26px;height:26px;display:grid;place-items:center;background:var(--red);color:#f8ead2;
+    font:700 15px/1 var(--serif);transform:rotate(-3deg);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)
+  }
+  .brand small{font:500 11px/1 var(--mono);letter-spacing:.13em;color:var(--muted);text-transform:uppercase}
+  .top nav{display:flex;align-items:center;gap:20px;font-size:12px}
+  .top nav a{text-decoration:none;color:var(--muted)}
+  .top nav a:hover{color:var(--ink)}
+  .top .play{
+    padding:7px 13px;border:1px solid var(--ink);border-radius:99px;color:var(--ink)!important;
+    font-weight:700;background:var(--paper-3)
+  }
+  .top .play:hover{background:var(--ink);color:var(--paper-3)!important}
+
+  /* ---------- hero ---------- */
+  .hero{
+    margin:32px auto 0;width:min(var(--max),calc(100% - 56px));
+    background:var(--night);color:#eee1c9;border:1px solid #2b2420;
+    box-shadow:0 28px 70px rgba(36,28,22,.24),0 2px 0 rgba(255,255,255,.08) inset;
+    display:grid;grid-template-columns:1.08fr .92fr;min-height:540px;overflow:hidden;position:relative;
+  }
+  .hero::after{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px)
+  }
+  .hero-copy{padding:56px 44px 42px 50px;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:1}
+  .kicker{
+    display:flex;align-items:center;gap:10px;margin:0 0 26px;
+    font:700 10px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:#c96a5e
+  }
+  .kicker::before{content:"";width:28px;height:1px;background:#c96a5e}
+  .hero h1{
+    margin:0;font-family:var(--serif);font-weight:700;letter-spacing:.015em;
+    font-size:clamp(38px,4.8vw,68px);line-height:1.17;color:#f4e7cf;
+  }
+  .hero h1 em{font-style:normal;color:#d1665a}
+  .hero .lede{
+    margin:26px 0 0;max-width:33em;color:rgba(238,225,201,.74);font-size:14.5px;line-height:1.95;
+  }
+  .hero .en{
+    margin:14px 0 0;color:rgba(238,225,201,.42);font:italic 12.5px/1.7 var(--serif);letter-spacing:.01em;
+  }
+  .hero-meta{
+    display:flex;flex-wrap:wrap;gap:10px 22px;margin:30px 0 0;padding-top:18px;
+    border-top:1px solid rgba(238,225,201,.14);font-size:11px;color:rgba(238,225,201,.52)
+  }
+  .hero-meta b{display:block;color:rgba(238,225,201,.84);font-weight:600;font-size:11.5px;margin-top:2px}
+  .hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin:30px 0 0}
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;text-decoration:none;font-size:12.5px;font-weight:700;
+    padding:11px 18px;border-radius:2px;border:1px solid rgba(244,231,207,.28);color:#f4e7cf;
+    transition:background .16s,color .16s,border-color .16s
+  }
+  .btn:hover{background:rgba(244,231,207,.08);border-color:rgba(244,231,207,.55)}
+  .btn.primary{background:#c24b3f;border-color:#c24b3f;color:#fff6e4}
+  .btn.primary:hover{background:#d1584b;border-color:#d1584b}
+  .hero-art{
+    position:relative;background:#0a090d;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;padding:30px 30px 24px;gap:12px
+  }
+  .hero-art .art-lead{
+    width:100%;max-width:470px;display:flex;align-items:flex-end;justify-content:space-between;gap:14px;
+    position:relative;z-index:1
+  }
+  .hero-art .art-lead .jp{font:700 27px/1 var(--serif);letter-spacing:.06em;color:#f1e4cc}
+  .hero-art .art-lead .sub{
+    font:9px/1.7 var(--mono);letter-spacing:.11em;text-align:right;text-transform:uppercase;
+    color:rgba(238,225,201,.42)
+  }
+  .hero-art .frame{
+    position:relative;width:100%;max-width:470px;margin:0;border:1px solid rgba(244,231,207,.2);padding:10px;
+    background:rgba(244,231,207,.04);box-shadow:0 24px 60px rgba(0,0,0,.55)
+  }
+  .hero-art img{width:100%;aspect-ratio:16/9;object-fit:cover;image-rendering:pixelated}
+  .hero-art .stamp{
+    position:absolute;right:-18px;top:-24px;width:72px;height:72px;display:grid;place-items:center;
+    background:var(--red);color:#f9ead3;font:700 32px/1 var(--serif);transform:rotate(5deg);
+    box-shadow:0 8px 22px rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.14);z-index:2
+  }
+  .hero-art .cap{
+    display:flex;justify-content:space-between;gap:12px;margin:9px 2px 0;
+    font:10px/1.4 var(--mono);letter-spacing:.06em;color:rgba(238,225,201,.44)
+  }
+  .hero-art .art-regions{
+    width:100%;max-width:470px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px;
+    position:relative;z-index:1
+  }
+  .hero-art .art-regions span{
+    padding-top:8px;border-top:1px solid rgba(238,225,201,.16);
+    font:9px/1.55 var(--mono);letter-spacing:.03em;color:rgba(238,225,201,.42)
+  }
+  .hero-art .art-regions b{
+    display:block;margin-bottom:3px;font:700 13px/1.3 var(--serif);letter-spacing:.08em;color:rgba(238,225,201,.84)
+  }
+
+  /* ---------- toc ---------- */
+  .toc{
+    width:min(var(--max),calc(100% - 56px));margin:0 auto;display:flex;flex-wrap:wrap;gap:0;
+    border-bottom:1px solid var(--line);border-left:1px solid var(--line);border-right:1px solid var(--line);
+    background:rgba(247,237,219,.5)
+  }
+  .toc a{
+    flex:1 1 140px;padding:13px 14px;text-decoration:none;border-right:1px solid var(--line);
+    font:10.5px/1.3 var(--mono);letter-spacing:.06em;color:var(--muted);transition:background .15s,color .15s
+  }
+  .toc a b{display:block;color:var(--red);font-size:9.5px;letter-spacing:.14em;margin-bottom:5px}
+  .toc a:hover{background:var(--paper-3);color:var(--ink)}
+
+  /* ---------- stats ---------- */
+  .stats{
+    width:min(var(--max),calc(100% - 56px));margin:26px auto 0;
+    display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);background:rgba(247,237,219,.44)
+  }
+  .stat{padding:22px 20px 20px;border-right:1px solid var(--line)}
+  .stat:last-child{border-right:0}
+  .stat .n{font-family:var(--serif);font-size:34px;line-height:1;color:var(--ink)}
+  .stat .n small{font:600 11px/1 var(--mono);color:var(--red);margin-left:3px;letter-spacing:.06em}
+  .stat p{margin:9px 0 0;font-size:11px;line-height:1.65;color:var(--muted)}
+
+  /* ---------- sections ---------- */
+  .section{padding:82px 0 0}
+  .sec-head{display:flex;align-items:baseline;gap:18px;margin-bottom:30px;border-bottom:1px solid var(--line-strong);padding-bottom:14px}
+  .sec-head .no{font:700 11px/1 var(--mono);letter-spacing:.13em;color:var(--red);white-space:nowrap}
+  .sec-head h2{margin:0;font-family:var(--serif);font-size:clamp(28px,3.2vw,42px);line-height:1.25;font-weight:700;letter-spacing:.01em}
+  .sec-head .aside{margin-left:auto;font:10.5px/1.5 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+  .lead{max-width:56em;margin:0 0 32px;font-size:15.5px;line-height:2;color:var(--ink-2)}
+  .lead strong{color:var(--ink)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:start}
+  .prose p{margin:0 0 18px;font-size:14.5px;line-height:1.95;color:var(--ink-2)}
+  .prose p:last-child{margin-bottom:0}
+  .pull{
+    margin:26px 0 0;padding:22px 24px 20px 27px;border-left:3px solid var(--red);
+    background:rgba(247,237,219,.55);font-family:var(--serif);font-size:19px;line-height:1.75;color:var(--ink)
+  }
+  .pull span{display:block;margin-top:10px;font:10px/1.4 var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+
+  .figure{margin:0;border:1px solid var(--line-strong);background:var(--paper-3);padding:10px;box-shadow:0 18px 40px rgba(36,28,22,.1)}
+  .figure img{width:100%;aspect-ratio:16/9;object-fit:cover;image-rendering:pixelated}
+  .figure figcaption{display:flex;justify-content:space-between;gap:12px;margin:9px 2px 0;font:10px/1.5 var(--mono);color:var(--muted)}
+  .figure figcaption b{font-weight:600;color:var(--ink-2)}
+
+  .constraints{
+    display:grid;grid-template-columns:repeat(2,1fr);gap:1px;margin:34px 0 0;
+    background:var(--line);border:1px solid var(--line)
+  }
+  .constraint{background:rgba(247,237,219,.7);padding:17px 18px}
+  .constraint b{display:block;font:700 9.5px/1 var(--mono);letter-spacing:.13em;color:var(--red);text-transform:uppercase;margin-bottom:7px}
+  .constraint p{margin:0;font-size:12px;line-height:1.7;color:var(--ink-2)}
+
+  /* ---------- principles ---------- */
+  .principles{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:0 0 34px}
+  .principle{
+    border:1px solid var(--line);background:rgba(247,237,219,.62);padding:24px 23px 22px;
+    box-shadow:0 10px 26px rgba(36,28,22,.055);position:relative
+  }
+  .principle::before{content:"";position:absolute;left:0;top:0;width:34px;height:3px;background:var(--red)}
+  .principle .k{font:700 9.5px/1 var(--mono);letter-spacing:.15em;color:var(--red)}
+  .principle h3{margin:12px 0 10px;font-family:var(--serif);font-size:20px;line-height:1.45;font-weight:700}
+  .principle p{margin:0;font-size:12.5px;line-height:1.82;color:var(--ink-2)}
+  .principle .eg{margin-top:13px;padding-top:11px;border-top:1px dashed var(--line);font:10.5px/1.6 var(--mono);color:var(--muted)}
+
+  /* ---------- cue diagram ---------- */
+  .cue{
+    background:var(--night);color:#eee1c9;border:1px solid #2b2420;padding:30px 30px 26px;
+    box-shadow:0 22px 50px rgba(36,28,22,.16);position:relative;overflow:hidden
+  }
+  .cue::after{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.25;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px)
+  }
+  .cue-head{display:flex;justify-content:space-between;gap:16px;margin-bottom:22px;position:relative;z-index:1}
+  .cue-head h3{margin:0;font-family:var(--serif);font-size:22px;color:#f3e6cf}
+  .cue-head span{font:9.5px/1.5 var(--mono);letter-spacing:.12em;color:rgba(238,225,201,.45);text-transform:uppercase}
+  .cue-line{display:grid;grid-template-columns:62px minmax(86px,.82fr) 76px minmax(86px,.82fr) 52px;align-items:center;gap:8px;position:relative;z-index:1;margin:10px 0}
+  .cue-line .tag{font:9px/1.35 var(--mono);letter-spacing:.1em;color:rgba(238,225,201,.45);text-transform:uppercase}
+  .cue-node{
+    display:grid;place-items:center;text-align:center;min-height:48px;padding:8px 10px;
+    border:1px solid rgba(238,225,201,.2);border-radius:2px;background:rgba(238,225,201,.055);
+    font-size:12px;color:#f0e2ca
+  }
+  .cue-node b{display:block;font:600 9px/1 var(--mono);letter-spacing:.08em;color:rgba(238,225,201,.45);margin-top:4px;text-transform:uppercase}
+  .cue-gap{display:grid;place-items:center;position:relative;height:48px;font:9.5px/1 var(--mono);color:rgba(238,225,201,.35)}
+  .cue-gap::before{content:"";position:absolute;left:2px;right:2px;top:50%;border-top:1px dashed rgba(238,225,201,.25)}
+  .cue-gap span{position:relative;background:var(--night);padding:3px 5px;z-index:1}
+  .cue-node.hit{border-color:rgba(209,102,90,.8);background:rgba(181,59,49,.18);box-shadow:0 0 0 1px rgba(181,59,49,.22) inset}
+  .cue-node.empty{border-style:dashed;color:rgba(238,225,201,.5)}
+  .cue-do{text-align:center;font-family:var(--serif);font-size:16px;color:#f3e6cf}
+  .cue-do.no{color:rgba(238,225,201,.44)}
+  .cue-note{
+    margin-top:20px;padding-top:14px;border-top:1px solid rgba(238,225,201,.13);
+    font-size:11.5px;line-height:1.8;color:rgba(238,225,201,.56);position:relative;z-index:1
+  }
+  .cue-note b{color:#d1665a;font-weight:600}
+
+  /* ---------- level cards ---------- */
+  .levels{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .level{
+    border:1px solid var(--line);background:rgba(247,237,219,.64);overflow:hidden;
+    display:flex;flex-direction:column;box-shadow:0 12px 28px rgba(36,28,22,.06);
+    transition:transform .18s,box-shadow .18s
+  }
+  .level:hover{transform:translateY(-3px);box-shadow:0 20px 40px rgba(36,28,22,.13)}
+  .level .shot{position:relative;border-bottom:1px solid var(--line);background:#0d0b0f}
+  .level .shot img{width:100%;aspect-ratio:16/9;object-fit:cover;image-rendering:pixelated}
+  .level .area{
+    position:absolute;left:0;top:0;padding:4px 8px;background:rgba(14,12,18,.82);
+    color:#e8dcc4;font:9px/1 var(--mono);letter-spacing:.1em;border-right:1px solid rgba(238,225,201,.18);border-bottom:1px solid rgba(238,225,201,.18)
+  }
+  .level-body{padding:15px 16px 15px;display:flex;flex-direction:column;flex:1}
+  .level-body .idx{font:9.5px/1 var(--mono);letter-spacing:.1em;color:var(--muted)}
+  .level-body h3{margin:5px 0 8px;font-family:var(--serif);font-size:21px;line-height:1.35;font-weight:700}
+  .level-body .act{font-size:12px;line-height:1.75;color:var(--ink-2);margin:0}
+  .level-body .trap{
+    margin:10px 0 0;font-size:10.5px;line-height:1.65;color:var(--muted);
+    padding-top:9px;border-top:1px dashed var(--line)
+  }
+  .level-body .trap b{color:var(--red);font-weight:600}
+  .level-body .go{
+    margin-top:auto;padding-top:12px;font:10px/1 var(--mono);letter-spacing:.08em;color:var(--ink-2);text-decoration:none
+  }
+  .level-body .go:hover{color:var(--red)}
+  .levels-note{margin-top:18px;font:11px/1.8 var(--mono);color:var(--muted)}
+  .levels-note b{color:var(--ink-2)}
+
+  /* ---------- iterations ---------- */
+  .iterations{display:grid;gap:16px}
+  .iter{
+    display:grid;grid-template-columns:104px 1fr 1fr;
+    grid-template-areas:"num before after" "lesson lesson lesson";
+    border:1px solid var(--line);background:rgba(247,237,219,.62)
+  }
+  .iter .num{
+    grid-area:num;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:20px 16px;
+    border-right:1px solid var(--line);background:rgba(231,216,191,.48)
+  }
+  .iter .num b{font-family:var(--serif);font-size:30px;line-height:1;color:var(--red)}
+  .iter .num span{font:9px/1.4 var(--mono);letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+  .iter .block{padding:20px 22px;border-right:1px solid var(--line)}
+  .iter .block.before{grid-area:before}
+  .iter .block.after{grid-area:after;border-right:0}
+  .iter h3{margin:0 0 8px;font-family:var(--serif);font-size:18px;line-height:1.45;font-weight:700}
+  .iter p{margin:0;font-size:11.5px;line-height:1.8;color:var(--ink-2)}
+  .iter .label{display:block;font:700 9px/1 var(--mono);letter-spacing:.13em;color:var(--red);text-transform:uppercase;margin-bottom:7px}
+  .iter .after .label{color:var(--ink)}
+  .iter .lesson{
+    grid-area:lesson;padding:11px 22px 12px 104px;border-top:1px solid var(--line);
+    font-size:11px;line-height:1.7;color:var(--muted);background:rgba(239,228,208,.35)
+  }
+  .iter .lesson b{color:var(--red);font-weight:600}
+
+  /* ---------- system ---------- */
+  .system{display:grid;grid-template-columns:.92fr 1.08fr;gap:34px;align-items:start}
+  .layers{border:1px solid var(--line);background:rgba(247,237,219,.6)}
+  .layer{display:grid;grid-template-columns:112px 1fr;border-bottom:1px solid var(--line)}
+  .layer:last-child{border-bottom:0}
+  .layer .name{
+    padding:16px 14px;border-right:1px solid var(--line);background:rgba(231,216,191,.4);
+    font:700 9px/1.5 var(--mono);letter-spacing:.12em;color:var(--red);text-transform:uppercase
+  }
+  .layer .desc{padding:16px 16px;font-size:11.5px;line-height:1.75;color:var(--ink-2)}
+  .layer .desc b{color:var(--ink)}
+  .tech-note{
+    margin:26px 0 0;padding:18px 20px;border:1px dashed var(--line-strong);
+    background:rgba(247,237,219,.38);font:10.5px/1.9 var(--mono);color:var(--muted)
+  }
+  .tech-note b{color:var(--ink-2)}
+  .debug{
+    display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 0
+  }
+  .debug span{
+    padding:4px 7px;border:1px solid var(--line);background:rgba(247,237,219,.75);
+    font:10px/1.2 var(--mono);color:var(--ink-2)
+  }
+
+  /* ---------- validation ---------- */
+  .checks{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 20px;margin:0 0 30px}
+  .check{
+    display:flex;gap:11px;align-items:flex-start;padding:13px 14px;border:1px solid var(--line);
+    background:rgba(247,237,219,.52);font-size:12px;line-height:1.7;color:var(--ink-2)
+  }
+  .check .tick{
+    flex:0 0 auto;width:19px;height:19px;display:grid;place-items:center;margin-top:1px;
+    background:var(--red);color:#f8ead2;font:700 11px/1 var(--sans);border-radius:50%
+  }
+  .check b{color:var(--ink)}
+  .next{
+    display:grid;grid-template-columns:1fr 1fr;gap:1px;border:1px solid var(--line);background:var(--line)
+  }
+  .next > div{background:rgba(247,237,219,.66);padding:22px 24px}
+  .next .label{font:700 9.5px/1 var(--mono);letter-spacing:.14em;color:var(--red);text-transform:uppercase;margin-bottom:10px;display:block}
+  .next h3{margin:0 0 8px;font-family:var(--serif);font-size:19px;font-weight:700}
+  .next p{margin:0;font-size:11.5px;line-height:1.8;color:var(--ink-2)}
+
+  /* ---------- cta ---------- */
+  .cta{
+    margin:78px 0 0;background:var(--night);color:#eee1c9;border:1px solid #2b2420;
+    padding:44px 48px;display:flex;align-items:center;justify-content:space-between;gap:34px;
+    position:relative;overflow:hidden
+  }
+  .cta::after{
+    content:"猫";position:absolute;right:30px;bottom:-32px;font:700 150px/1 var(--serif);
+    color:rgba(238,225,201,.055);pointer-events:none
+  }
+  .cta .txt{position:relative;z-index:1}
+  .cta .k{font:700 9.5px/1 var(--mono);letter-spacing:.18em;color:#d1665a;text-transform:uppercase}
+  .cta h2{margin:13px 0 8px;font-family:var(--serif);font-size:clamp(26px,3.4vw,40px);line-height:1.35;color:#f4e7cf}
+  .cta p{margin:0;font-size:12.5px;line-height:1.8;color:rgba(238,225,201,.55);max-width:42em}
+  .cta .links{position:relative;z-index:1;display:flex;flex-direction:column;gap:9px;min-width:176px}
+
+  /* ---------- footer ---------- */
+  .foot{
+    margin-top:56px;padding:26px 0 34px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;gap:24px;font-size:10.5px;line-height:1.8;color:var(--muted)
+  }
+  .foot b{color:var(--ink-2)}
+  .foot a{text-decoration:none;border-bottom:1px solid var(--line-strong)}
+  .foot a:hover{color:var(--red);border-color:var(--red)}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr;min-height:0}
+    .hero-copy{padding:42px 32px 30px}
+    .hero-art{padding:28px 32px 30px}
+    .hero-art .stamp{width:60px;height:60px;font-size:27px;right:20px;top:-26px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .stat:nth-child(2){border-right:0}
+    .stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
+    .two,.system{grid-template-columns:1fr}
+    .principles{grid-template-columns:1fr}
+    .levels{grid-template-columns:repeat(2,1fr)}
+    .iter{grid-template-columns:78px 1fr;grid-template-areas:"num before" "num after" "lesson lesson"}
+    .iter .block{border-right:0}
+    .iter .block.before{border-bottom:1px solid var(--line)}
+    .iter .lesson{padding-left:22px}
+    .checks{grid-template-columns:1fr}
+    .cta{flex-direction:column;align-items:flex-start;padding:36px 32px}
+    .cta .links{flex-direction:row;flex-wrap:wrap}
+  }
+  @media (max-width:620px){
+    .wrap,.hero,.toc,.stats{width:calc(100% - 28px)}
+    .top .wrap{width:calc(100% - 28px);height:52px}
+    .top nav{gap:12px}
+    .top nav a:not(.play):not(:first-child){display:none}
+    .brand small{display:none}
+    .hero-copy{padding:34px 22px 24px}
+    .hero h1{font-size:clamp(32px,10.2vw,48px)}
+    .hero .lede{font-size:13px}
+    .hero-meta{gap:9px 15px}
+    .hero-art{padding:24px 22px 26px}
+    .hero-art .cap{flex-direction:column;gap:2px}
+    .hero-art .stamp{right:10px;top:-22px;width:52px;height:52px;font-size:24px}
+    .toc a{flex:1 1 50%;border-bottom:1px solid var(--line)}
+    .stat{padding:18px 14px}
+    .stat .n{font-size:27px}
+    .section{padding-top:58px}
+    .sec-head{flex-wrap:wrap;gap:8px 12px}
+    .sec-head .aside{margin-left:0;flex:1 1 100%}
+    .lead{font-size:14px}
+    .cue{padding:22px 16px 20px}
+    .cue-line{grid-template-columns:44px minmax(64px,1fr) 40px minmax(64px,1fr) 34px;gap:5px}
+    .cue-node{font-size:10.5px;padding:7px 4px;min-height:42px}
+    .cue-do{font-size:13px}
+    .cue-gap{font-size:8px}
+    .levels{grid-template-columns:1fr}
+    .next{grid-template-columns:1fr}
+    .foot{flex-direction:column;gap:12px}
+  }
+
+  /* ---------- print (Ctrl+P → 保存为 PDF) ---------- */
+  @page{size:A4;margin:12mm}
+  @media print{
+    body{background:#fff;color:#111;font-size:9.5pt;line-height:1.6}
+    html{scroll-behavior:auto}
+    .top,.toc,.hero-actions,.cta .links,.level .go{display:none!important}
+    .hero{
+      width:100%;margin:0;box-shadow:none;border:1px solid #222;grid-template-columns:1.06fr .94fr;
+      min-height:0;background:#111;color:#f3e6cf;-webkit-print-color-adjust:exact;print-color-adjust:exact
+    }
+    .hero-copy{padding:20px 20px 18px}
+    .hero h1{font-size:27pt}
+    .hero .lede,.hero .en,.hero-meta{color:#ddd0b8}
+    .hero .lede{font-size:9.5pt;line-height:1.6;margin-top:14px}
+    .hero .en{font-size:8.5pt;margin-top:7px}
+    .hero-meta{margin-top:12px;padding-top:9px}
+    .hero-actions{display:none!important}
+    .hero-art{padding:14px;gap:7px}
+    .hero-art .art-lead .jp{font-size:17pt}
+    .hero-art .art-lead .sub,.hero-art .art-regions{font-size:6.5pt}
+    .hero-art .stamp{width:38px;height:38px;font-size:18pt}
+    .hero-art .cap{font-size:7pt;color:#bbb}
+    .stats,.toc{width:100%;margin-top:8px;border-color:#bbb}
+    .stat{padding:8px 10px}
+    .stat .n{font-size:18pt}
+    .stat p{font-size:7.5pt;margin-top:3px}
+    .wrap,.hero,.toc,.stats,.section,.cta,.foot{width:100%!important}
+    .section{padding-top:16px}
+    .sec-head{margin-bottom:10px;padding-bottom:6px;border-color:#999;break-after:avoid}
+    .sec-head h2{font-size:17pt}
+    .sec-head .no,.sec-head .aside{font-size:7pt}
+    .lead{font-size:9.5pt;line-height:1.65;margin-bottom:12px}
+    .two{gap:16px}
+    .prose p{font-size:9pt;line-height:1.6;margin-bottom:8px}
+    .pull{font-size:11pt;line-height:1.5;padding:10px 12px;margin-top:10px}
+    .pull span{font-size:7pt;margin-top:4px}
+    .figure{padding:5px;box-shadow:none;break-inside:avoid}
+    .figure figcaption{font-size:7pt;margin-top:4px}
+    .constraints{margin-top:10px}
+    .constraint{padding:7px 8px}
+    .constraint b{font-size:7pt;margin-bottom:3px}
+    .constraint p{font-size:8pt;line-height:1.5}
+    .principles{gap:8px;margin-bottom:12px}
+    .principle{padding:10px 10px;break-inside:avoid}
+    .principle .k{font-size:7pt}
+    .principle h3{font-size:11.5pt;margin:6px 0 5px}
+    .principle p{font-size:8pt;line-height:1.5}
+    .principle .eg{font-size:7.5pt;margin-top:6px;padding-top:5px}
+    .cue{padding:14px 16px;break-inside:avoid;box-shadow:none}
+    .cue-head{margin-bottom:8px}
+    .cue-head h3{font-size:13pt}
+    .cue-line{grid-template-columns:46px minmax(80px,1fr) 50px minmax(80px,1fr) 34px;gap:4px;margin:5px 0}
+    .cue-node{min-height:32px;padding:4px 6px;font-size:8pt}
+    .cue-node b{font-size:6.5pt}
+    .cue-gap{height:32px;font-size:7pt}
+    .cue-do{font-size:10pt}
+    .cue-note{font-size:8pt;line-height:1.5;margin-top:8px;padding-top:6px}
+    .levels{gap:8px}
+    .level{break-inside:avoid;box-shadow:none}
+    .level-body{padding:7px 8px}
+    .level-body .idx{font-size:7pt}
+    .level-body h3{font-size:12pt;margin:2px 0 4px}
+    .level-body .act{font-size:8pt;line-height:1.5}
+    .level-body .trap{font-size:7pt;line-height:1.4;margin-top:5px;padding-top:4px}
+    .levels-note{font-size:7.5pt;line-height:1.5;margin-top:8px}
+    .iterations{gap:8px}
+    .iter{grid-template-columns:70px 1fr 1fr;break-inside:avoid}
+    .iter .num{padding:8px 9px;gap:3px}
+    .iter .num b{font-size:18pt}
+    .iter .num span{font-size:6.5pt}
+    .iter .block{padding:8px 10px}
+    .iter h3{font-size:10.5pt;margin-bottom:4px}
+    .iter p{font-size:8pt;line-height:1.5}
+    .iter .label{font-size:6.5pt;margin-bottom:3px}
+    .iter .lesson{font-size:7.5pt;line-height:1.45;padding:5px 10px 6px 70px}
+    .system{gap:16px}
+    .layer{grid-template-columns:72px 1fr}
+    .layer .name{padding:7px 7px;font-size:6.5pt}
+    .layer .desc{padding:7px 8px;font-size:8pt;line-height:1.5}
+    .tech-note{margin-top:8px;padding:8px 10px;font-size:7.5pt;line-height:1.5}
+    .debug{gap:4px;margin-top:8px}
+    .debug span{font-size:7pt;padding:2px 4px}
+    .checks{gap:6px 10px;margin-bottom:10px}
+    .check{padding:7px 8px;font-size:8pt;line-height:1.5;break-inside:avoid}
+    .check .tick{width:14px;height:14px;font-size:8pt}
+    .next > div{padding:9px 11px}
+    .next .label{font-size:7pt;margin-bottom:4px}
+    .next h3{font-size:11pt;margin-bottom:4px}
+    .next p{font-size:8pt;line-height:1.5}
+    .cta{margin-top:16px;padding:14px 16px;background:#111;color:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid}
+    .cta h2{font-size:15pt;margin:5px 0 3px}
+    .cta p{font-size:8.5pt;line-height:1.5}
+    .foot{margin-top:10px;padding:8px 0;font-size:7.5pt;line-height:1.5}
+    .pull,.principle,.level,.iter,.check,.layer,.figure,.cue{box-shadow:none}
+    .cue{background:#111;color:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .cue::after{display:none}
+    .cue-gap span{background:#111}
+    .figure img,.level img,.hero-art img{image-rendering:auto}
+    a{text-decoration:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <span class="seal">猫</span>
+      猫と管理人 <small>制作笔记 / Case study</small>
+    </a>
+    <nav aria-label="页面导航">
+      <a href="index.html">展示页</a>
+      <a href="hub.html">六关</a>
+      <a href="https://github.com/wzx1506016922/neko-to-kanrinin" target="_blank" rel="noopener">GitHub</a>
+      <a class="play" href="hub.html">开始玩 →</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="kicker">Case study · 个人项目 · 2026</p>
+      <h1>把六段短剧，<br>做成能跟拍的<br><em>节奏游戏。</em></h1>
+      <p class="lede">
+        一栋旧公寓，一只偷偷养着的猫。六关，每关只有一个动作：在该出声的一拍出声，在该安静的一拍安静。
+        所有动作——包括假动作——都在音频里有一拍。
+      </p>
+      <p class="en">A zero-build pixel rhythm game about a hidden cat, six short scenes, and one rule: listen first, then act.</p>
+      <div class="hero-meta">
+        <span>角色<b>设计 / 实现 / 测试</b></span>
+        <span>平台<b>桌面浏览器 · 960×540</b></span>
+        <span>技术<b>Canvas + Web Audio</b></span>
+        <span>依赖<b>0 · 无构建步骤</b></span>
+      </div>
+      <div class="hero-actions">
+        <a class="btn primary" href="hub.html">开始玩 →</a>
+        <a class="btn" href="#method">读设计方法</a>
+      </div>
+    </div>
+    <div class="hero-art">
+      <div class="art-lead">
+        <span class="jp">夜の部屋</span>
+        <span class="sub">六段短剧<br>六个声音</span>
+      </div>
+      <figure class="frame">
+        <span class="stamp">猫</span>
+        <img src="shots/hub.png" alt="hub 房间：夜里的旧公寓，猫在房间中央，三样物件对应三个区域" fetchpriority="high">
+        <figcaption class="cap"><span>hub · 夜里的房间</span><span>960 × 540</span></figcaption>
+      </figure>
+      <div class="art-regions" aria-label="三个区域与六关">
+        <span><b>家</b>追毛 · インターホン</span>
+        <span><b>社会</b>半額 · 終電</span>
+        <span><b>学校</b>カンニング · 合わせ</span>
+      </div>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="目录">
+    <a href="#start"><b>01</b>起点与约束</a>
+    <a href="#method"><b>02</b>设计方法</a>
+    <a href="#levels"><b>03</b>六关结构</a>
+    <a href="#iterations"><b>04</b>关键迭代</a>
+    <a href="#system"><b>05</b>实现</a>
+    <a href="#validation"><b>06</b>验证与下一步</a>
+  </nav>
+
+  <div class="stats" aria-label="项目概览">
+    <div class="stat"><div class="n">6<small>关 + 终章</small></div><p>家 / 社会 / 学校，每区两关；三枚印章决定两种结局。</p></div>
+    <div class="stat"><div class="n">3<small>档难度</small></div><p>教学 / 普通 / 困难；每档是独立谱面，不只是窗口宽窄。</p></div>
+    <div class="stat"><div class="n">70–77<small>秒</small></div><p>一局打完，失败不中断；D 才是「出事」。</p></div>
+    <div class="stat"><div class="n">18<small>组自测</small></div><p>六关 × 三档，自动演奏全部 S、零漏拍。</p></div>
+  </div>
+
+  <section class="section" id="start">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="no">01 / BRIEF</span>
+        <h2>先定一个动作，再写一整关</h2>
+        <span class="aside">起点与约束</span>
+      </div>
+      <p class="lead">
+        这不是「先写故事，再配一段音乐」的项目。每一关都从<strong>一个能在声音里成立的动作</strong>开始：
+        管理人上楼时不能出声；门外三种人对应三种应答；超市里听见「嘶」的那一拍，才知道下一拍要不要按。
+        动作本身很小，但每一拍都有叙事上的理由。
+      </p>
+
+      <div class="two">
+        <div class="prose">
+          <p>
+            六关分布在三个区域——家、社会、学校。每个区域两关，一关解决「别被发现」，一关解决「怎么应付」。
+            六个场景共用同一套判定与计分，但每关有自己的声音表、谱面和失败画面。
+          </p>
+          <p>
+            最先定下的是约束：固定 960×540 的像素画面；大多数关只有一个键；每关 70–77 秒；没有构建步骤、没有外部素材依赖。
+            约束越硬，越容易判断一个想法是不是真的属于这个游戏。
+          </p>
+          <p>
+            节奏也不是装饰。六关速度在 100–120 BPM 之间，一小节约 2.0–2.4 秒；猫叫、门铃、鼓点、椅子声都落在自己的时间格里。
+            玩家听到的不是「背景音乐」，而是下一拍该做什么的<strong>唯一提示</strong>。
+          </p>
+          <div class="pull">
+            「节奏游戏不是跟着音乐按键，是在故事里，什么时候该出声。」
+            <span>设计原则 · 全关通用</span>
+          </div>
+        </div>
+        <div>
+          <figure class="figure">
+            <img src="shots/intercom.png" alt="インターホン：门内门外只隔一道门，访客出现在监视器里" loading="lazy">
+            <figcaption><b>インターホン</b><span>门内门外 · 所有信息都得靠声音</span></figcaption>
+          </figure>
+          <div class="constraints">
+            <div class="constraint"><b>画面</b><p>960×540 固定内部分辨率，整数倍 / 简单档位缩放，像素不抖。</p></div>
+            <div class="constraint"><b>输入</b><p>空格 / 点击为主；只有两关各多一个 A 或 A/D。</p></div>
+            <div class="constraint"><b>时长</b><p>单关 70–77 秒，失败不中断，一局能完整看完。</p></div>
+            <div class="constraint"><b>发布</b><p>经典脚本 + 静态文件，双击 HTML 就能玩。</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="method">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="no">02 / METHOD</span>
+        <h2>先听见，再看见</h2>
+        <span class="aside">设计方法</span>
+      </div>
+
+      <div class="principles">
+        <article class="principle">
+          <div class="k">01 · AUDIO FIRST</div>
+          <h3>音频先写，画面后补</h3>
+          <p>
+            每个 cue 和对应谱面事件来自同一张表。声音不是做完关卡后「贴上去」的，而是先决定这一拍听起来是什么、
+            玩家该做什么，再让角色和 HUD 去解释它。
+          </p>
+          <div class="eg">假动作也有拍：闷喵、空手「嗒」、假门铃。</div>
+        </article>
+        <article class="principle">
+          <div class="k">02 · ONE VERB</div>
+          <h3>一个场景只教一件事</h3>
+          <p>
+            追毛教「等一下再出手」，半額教「同一种预告分真假」，終電教「两边同时管」。
+            难度增加的是结构密度，不是新规则；玩家学会一个动词，就能读完整关。
+          </p>
+          <div class="eg">教学谱先把信号单独出现，再进混段。</div>
+        </article>
+        <article class="principle">
+          <div class="k">03 · NO MID-RUN FAIL</div>
+          <h3>不中途宣判</h3>
+          <p>
+            漏拍、抢拍、空按都只按通用计分表扣分，关卡一定会走完。一次手抖不会毁掉整局，
+            但一直抖，精度会掉到 D——结算才是「被发现了」。
+          </p>
+          <div class="eg">PERFECT 1.0 / 早或晚 0.6 / 空按 −0.5。</div>
+        </article>
+      </div>
+
+      <div class="cue">
+        <div class="cue-head">
+          <h3>一拍预告，一拍落点</h3>
+          <span>cue → action</span>
+        </div>
+        <div class="cue-line">
+          <span class="tag">真动作</span>
+          <span class="cue-node">预告音<b>嘶 / 唰 / 铃</b></span>
+          <span class="cue-gap"><span>1 拍</span></span>
+          <span class="cue-node hit">落点<b>啪 / 嘭 / 应答</b></span>
+          <span class="cue-do">按</span>
+        </div>
+        <div class="cue-line">
+          <span class="tag">假动作</span>
+          <span class="cue-node">预告音<b>闷嘶 / 嗒 / 假铃</b></span>
+          <span class="cue-gap"><span>1 拍</span></span>
+          <span class="cue-node empty">空拍<b>没有判定</b></span>
+          <span class="cue-do no">不按</span>
+        </div>
+        <p class="cue-note">
+          假动作不是「没有声音」，而是<strong>有预告、没有落点</strong>。空按扣 0.5；漏掉落点得 0。
+          玩家必须听清是「哪一种」声音，而不是只看见 HUD 在闪。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="levels">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="no">03 / LEVELS</span>
+        <h2>六关，六个生活场景</h2>
+        <span class="aside">同一套判定，六张声音表</span>
+      </div>
+      <p class="lead">
+        每一关只增加一个动词。下面的缩略图都是游戏内实际画面；卡片可以直接进入对应关卡试玩。
+      </p>
+
+      <div class="levels">
+        <article class="level">
+          <div class="shot"><span class="area">家 · 1</span><img src="shots/home.png" alt="追毛：房间地板，猫和人按拍子跑位" loading="lazy"></div>
+          <div class="level-body">
+            <span class="idx">HOME / 01</span>
+            <h3>追毛</h3>
+            <p class="act">三种猫叫对应点一下、四连、忍两拍；管理人上楼时手不能动。</p>
+            <p class="trap"><b>陷阱</b>：困难谱里隔壁的猫也会叫；闷喵之后不按。</p>
+            <a class="go" href="home960.html?diff=tutorial">试玩 →</a>
+          </div>
+        </article>
+
+        <article class="level">
+          <div class="shot"><span class="area">家 · 2</span><img src="shots/intercom.png" alt="インターホン：门内与门外，访客在监视器里" loading="lazy"></div>
+          <div class="level-body">
+            <span class="idx">HOME / 02</span>
+            <h3>インターホン</h3>
+            <p class="act">快递按一下，管理处长按通话，猫按 A；门外的人只能靠声音分辨。</p>
+            <p class="trap"><b>陷阱</b>：猫没有门铃，只有项铃；推销的假铃和猫叠在同一小节。</p>
+            <a class="go" href="intercom.html?diff=tutorial">试玩 →</a>
+          </div>
+        </article>
+
+        <article class="level">
+          <div class="shot"><span class="area">社会 · 1</span><img src="shots/bento.png" alt="半額：超市便当货架，旁边的人伸手抢" loading="lazy"></div>
+          <div class="level-body">
+            <span class="idx">SOCIAL / 01</span>
+            <h3>半額</h3>
+            <p class="act">亮「嘶」之后按「啪」，闷「嘶」之后「嗒」不按；「唰 → 嘭」再按一下。</p>
+            <p class="trap"><b>陷阱</b>：同一个「嘶」分亮暗；预告那一拍就得判断下一拍真假。</p>
+            <a class="go" href="bento.html?diff=tutorial">试玩 →</a>
+          </div>
+        </article>
+
+        <article class="level">
+          <div class="shot"><span class="area">社会 · 2</span><img src="shots/train.png" alt="終電：末班车车厢，猫在通勤包里" loading="lazy"></div>
+          <div class="level-body">
+            <span class="idx">SOCIAL / 02</span>
+            <h3>終電</h3>
+            <p class="act">空格管包（拍 / 扶 / 按住），A / D 往车厢倾斜的反侧撑。</p>
+            <p class="trap"><b>陷阱</b>：隧道段底鼓抽掉；猫隔包布叫的闷喵不能松手。</p>
+            <a class="go" href="train.html?diff=tutorial">试玩 →</a>
+          </div>
+        </article>
+
+        <article class="level">
+          <div class="shot"><span class="area">学校 · 1</span><img src="shots/exam.png" alt="カンニング：考场座位，老师在前方推椅子" loading="lazy"></div>
+          <div class="level-body">
+            <span class="idx">SCHOOL / 01</span>
+            <h3>カンニング</h3>
+            <p class="act">听到「ガタ」按住笔，听到「ペラ」松手；按住长度 1–5 拍不等。</p>
+            <p class="trap"><b>陷阱</b>：ペラ 压在下一次ガタ 的提示拍上，松手就得马上再按。</p>
+            <a class="go" href="exam.html?diff=tutorial">试玩 →</a>
+          </div>
+        </article>
+
+        <article class="level">
+          <div class="shot"><span class="area">学校 · 2</span><img src="shots/band.png" alt="合わせ：放課後の軽音部，鼓组、音箱、乐手" loading="lazy"></div>
+          <div class="level-body">
+            <span class="idx">SCHOOL / 02</span>
+            <h3>合わせ</h3>
+            <p class="act">鼓一下一下撞在包上；跟着落点按，扫弦是提前一拍的三弦预告。</p>
+            <p class="trap"><b>陷阱</b>：困难谱里松开的那一拍，常常就是下一声预告。</p>
+            <a class="go" href="band.html?diff=tutorial">试玩 →</a>
+          </div>
+        </article>
+      </div>
+
+      <p class="levels-note">
+        <b>终章</b>：三个区域各留一枚印章，取两关里较高的一枚；按三枚里最差的一枚分成「夜明け」与「見つかった」。
+        房间里的信只有在三枚印章都齐了之后才出现。
+      </p>
+    </div>
+  </section>
+
+  <section class="section" id="iterations">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="no">04 / ITERATION</span>
+        <h2>三次改版，三次做减法</h2>
+        <span class="aside">关键迭代</span>
+      </div>
+
+      <div class="iterations">
+        <article class="iter">
+          <div class="num"><b>01</b><span>Intercom</span></div>
+          <div class="block before">
+            <span class="label">Before</span>
+            <h3>HUD 提前告诉你要按什么</h3>
+            <p>访客的声音区分度不够，画面底部又提前写出「下一拍：应答 / 按住」。玩家在读 UI，而不是在听门外的人。</p>
+          </div>
+          <div class="block after">
+            <span class="label">After</span>
+            <h3>拿掉预告，给三种人三种材质</h3>
+            <p>快递、管理、推销各有自己的声音材质；猫没有门铃，只有项铃。HUD 只保留结果，不再预告动作。</p>
+          </div>
+          <div class="lesson"><b>学到</b>：当提示变成答案，玩家就不会再听声音。区分度要写进音频，不是写进说明文字。</div>
+        </article>
+
+        <article class="iter">
+          <div class="num"><b>02</b><span>Tutorial</span></div>
+          <div class="block before">
+            <span class="label">Before</span>
+            <h3>教学 = 更宽的判定窗口</h3>
+            <p>窗口放宽到 ±300ms，但谱面还是普通谱。新手一上来就同时听见几种信号，不知道先跟哪一个。</p>
+          </div>
+          <div class="block after">
+            <span class="label">After</span>
+            <h3>教学 = 另一张谱 + 提示卡</h3>
+            <p>每种信号先单独出现，后面留一整小节空拍，再进混段；提示卡跟着提示音出现，条走完正好是动作拍。
+            教学不计 BEST，结算多一个「用普通再来一次」。</p>
+          </div>
+          <div class="lesson"><b>学到</b>：降低难度不等于放大窗口。先拆开变量，再让玩家自己把变量合起来。</div>
+        </article>
+
+        <article class="iter">
+          <div class="num"><b>03</b><span>Art</span></div>
+          <div class="block before">
+            <span class="label">Before</span>
+            <h3>把房间底图「精致化」</h3>
+            <p>试过棋盘格墙、贴上去的窗户和更多墙面细节。单看每一项都合理，放进 960×540 的夜景里却显得更空、更假。</p>
+          </div>
+          <div class="block after">
+            <span class="label">After</span>
+            <h3>整套回退，保留原来的底图</h3>
+            <p>回到 room-frame-960：更少的墙、更明确的光。角色、猫和物件的轮廓重新统一到深棕描边，胶片颗粒作为共用层叠在所有页面。</p>
+          </div>
+          <div class="lesson"><b>学到</b>：不是每次迭代都向前。改坏了就整套退回，不要在坏底图上继续补丁。</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="system">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="no">05 / SYSTEM</span>
+        <h2>共用一层，关卡只写自己的声音</h2>
+        <span class="aside">实现</span>
+      </div>
+
+      <div class="system">
+        <div>
+          <div class="prose">
+            <p>
+              六关不是六份复制粘贴的代码。判定、难度、暂停保护、教学提示卡、纸卡界面、舞台缩放、胶片颗粒都在共用层里；
+              关卡自己只保留两样东西：<strong>自己的声音表</strong>和<strong>自己的谱面</strong>。
+            </p>
+            <p>
+              这样改一个判定窗口、一个结算按钮，六关同时生效；加一关也不用重写开始 / 结算画面。
+              共用层与关卡之间的边界，基本就是「这一关听起来是什么」和「这一关怎么判」。
+            </p>
+            <p>
+              技术选择刻意保守：原生 Canvas、经典脚本 IIFE、Web Audio 实时合成、localStorage 存档。
+              没有打包器，没有框架，也没有运行时依赖。改一个数，刷新页面就能听见结果。
+            </p>
+          </div>
+          <div class="pull">
+            「零构建不是省事，是让『改一个数 → 刷新 → 听见』之间没有步骤。」
+            <span>实现原则</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="layers">
+            <div class="layer"><div class="name">Judge</div><div class="desc"><b>判定层</b>：一个判定点只结算一次；PERFECT / 早 / 晚 / 漏 / 空按五档，精度换算 S–D。抢拍和拖拍都记 0.6，但分开统计，用来提示该往哪边校准。</div></div>
+            <div class="layer"><div class="name">Difficulty</div><div class="desc"><b>难度层</b>：教学 ±300ms、普通 ±140ms、困难 ±105ms；每档独立谱面。普通拿 B 解锁困难；教学单独存档，不进 BEST、不影响结局。</div></div>
+            <div class="layer"><div class="name">Stage</div><div class="desc"><b>表现层</b>：960×540 Canvas，像素精灵表，统一 <span class="mono">#3a2c22</span> 深棕描边、64 色；胶片颗粒作为共用绘制层，可整体关闭。</div></div>
+            <div class="layer"><div class="name">Tooling</div><div class="desc"><b>调试层</b>：地址参数直接冻结拍位、自动演奏、单独试听 cue、关闭音频或精灵表。截图与自动验收都靠这些参数落到确定的一帧。</div></div>
+          </div>
+
+          <div class="debug" aria-label="常用调试参数">
+            <span>?freeze=40</span><span>?bot=1</span><span>?selftest=1</span><span>?pressat=112</span>
+            <span>?noaudio=1</span><span>?sheets=0</span><span>?film=0</span><span>?diff=normal</span>
+          </div>
+
+          <div class="tech-note">
+            <b>数字</b>：100–120 BPM · 一小节 2.0–2.4 秒 · 单关 70–77 秒 · 六关 + 终章 · 9 个游戏页面 · 0 依赖 · 0 构建步骤。
+            固定内部分辨率按 3/4、2/3、1/2 档缩放，避免任意小数导致的像素抖格。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="validation">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="no">06 / VALIDATION</span>
+        <h2>先让机器全 S，再交给人</h2>
+        <span class="aside">验证与下一步</span>
+      </div>
+
+      <p class="lead">
+        关卡有确定谱面，所以可以先让自动演奏跑完整个矩阵：六关 × 三档，共 18 组。
+        截至 2026-12，全部 S、零漏拍。页面另有截图 / 冒烟测试，覆盖 file://、本地 HTTP 和线上 GitHub Pages。
+      </p>
+
+      <div class="checks">
+        <div class="check"><span class="tick">✓</span><div><b>18 组自动演奏</b>：六关 × 教学 / 普通 / 困难，全部 S，零漏拍。</div></div>
+        <div class="check"><span class="tick">✓</span><div><b>9 个页面冒烟</b>：展示页、hub、六关、终章；图片、canvas 960×540、控制台无报错。</div></div>
+        <div class="check"><span class="tick">✓</span><div><b>线上真实开局</b>：GitHub Pages 上点开始，音频解锁、overlay 退出、教学提示卡出现。</div></div>
+        <div class="check"><span class="tick">✓</span><div><b>双击即玩</b>：file:// 与 HTTP 两种方式都能进入关卡；存档写入 localStorage。</div></div>
+      </div>
+
+      <div class="next">
+        <div>
+          <span class="label">已知缺口</span>
+          <h3>还没有外部盲测</h3>
+          <p>
+            自动演奏只能证明谱面可读、判定不漂，不能证明第一次玩的人能在哪一句提示后停住。
+            下一轮找 3–5 个没玩过的人，从 hub 开始只玩前两关，记录他们第一次迟疑的位置。
+          </p>
+        </div>
+        <div>
+          <span class="label">下一步</span>
+          <h3>先拿到真实卡点，再改关卡</h3>
+          <p>
+            盲测之后再决定是调整 cue、改教学谱，还是补移动端屏幕按钮（目前 終電 的 A/D 和 インターホン 的按猫仍建议桌面键盘）。
+            发布后的第一轮不直接改关卡内容。
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <div class="txt">
+      <span class="k">Play the game</span>
+      <h2>先玩一局，再回来看看这些设计是否成立。</h2>
+      <p>从夜里的房间开始。猫走到哪个物件，就选哪一关；三枚印章齐了，枕边会多出一封信。</p>
+    </div>
+    <div class="links">
+      <a class="btn primary" href="hub.html">进入房间 →</a>
+      <a class="btn" href="https://github.com/wzx1506016922/neko-to-kanrinin" target="_blank" rel="noopener">GitHub 仓库</a>
+      <a class="btn" href="index.html">游戏展示页</a>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div>
+      <b>猫と管理人 / Neko to Kanrinin</b><br>
+      Case study · 2026 · 个人项目<br>
+      页面无追踪、无外部资源。
+    </div>
+    <div>
+      在线游玩：<a href="https://wzx1506016922.github.io/neko-to-kanrinin/">wzx1506016922.github.io/neko-to-kanrinin</a><br>
+      截图均为游戏内实际画面 · <a href="index.html">返回展示页</a>
+    </div>
+  </footer>
+
+</main>
+</body>
+</html>
