@@ -1,394 +1,344 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>猫と管理人 — 六段以声音为节拍的短剧</title>
-<style>
-  :root{
-    --night:#0e0c12;
-    --night-2:#181420;
-    --paper:#f2e8d5;
-    --paper-2:#e7d8bd;
-    --ink:#2c2119;
-    --muted:#7b6a56;
-    --red:#b53b31;
-    --line:rgba(44,33,25,.16);
-    --serif:"Yu Mincho","Hiragino Mincho ProN","Songti SC","SimSun",serif;
-    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
-  }
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{
-    margin:0;
-    color:var(--paper);
-    font-family:var(--sans);
-    line-height:1.7;
-    background:
-      radial-gradient(1200px 700px at 50% -8%, #2b2336 0%, #16121d 46%, #0b0910 100%);
-    -webkit-font-smoothing:antialiased;
-  }
-  body::after{
-    content:"";
-    position:fixed; inset:0; z-index:999; pointer-events:none;
-    background-image:repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 3px);
-    opacity:.5;
-  }
-  a{color:inherit}
-  img{max-width:100%}
-  .page{max-width:1120px;margin:0 auto;padding:26px 24px 72px}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>猫と管理人 — 个人玩法原型</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <style>
+    :root {
+      --bg: #faf9f6;
+      --surface: #f2f0ea;
+      --ink: #22211e;
+      --muted: #66635b;
+      --border: #e4e1d8;
+      --accent: #8a4326;
+      --accent-hover: #6e331b;
+    }
 
-  /* ---------- 页眉 ---------- */
-  .top{display:flex;align-items:center;justify-content:space-between;gap:20px;
-       padding-bottom:22px;border-bottom:1px solid rgba(242,232,213,.14)}
-  .brand{display:flex;align-items:center;gap:14px;min-width:0}
-  .seal{
-    flex:0 0 auto;display:grid;place-items:center;
-    width:42px;height:42px;background:var(--red);color:#f8efe0;
-    font:700 22px/1 var(--serif);letter-spacing:0;
-    box-shadow:0 2px 0 rgba(0,0,0,.28);
-    transform:rotate(-4deg);
-  }
-  .wordmark{font:700 22px/1.2 var(--serif);letter-spacing:.14em;white-space:nowrap}
-  .wordmark small{display:block;margin-top:5px;font:400 9px/1 var(--sans);
-                  letter-spacing:.32em;color:rgba(242,232,213,.5)}
-  .top-meta{text-align:right;font-size:11px;letter-spacing:.16em;color:rgba(242,232,213,.52);
-            text-transform:uppercase;white-space:nowrap}
+    * { box-sizing: border-box; }
 
-  /* ---------- 首屏 ---------- */
-  .hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.88fr);
-        gap:clamp(26px,4vw,52px);align-items:center;margin:clamp(38px,6vw,66px) 0 clamp(46px,7vw,80px)}
-  .shot-frame{
-    position:relative;background:#08070c;padding:10px;
-    border:1px solid rgba(242,232,213,.22);
-    box-shadow:0 34px 90px rgba(0,0,0,.58), 0 0 0 1px rgba(0,0,0,.4) inset;
-  }
-  .shot-frame::before,.shot-frame::after{
-    content:"";position:absolute;width:26px;height:26px;pointer-events:none;
-    border-color:rgba(242,232,213,.55);border-style:solid;
-  }
-  .shot-frame::before{left:-1px;top:-1px;border-width:1px 0 0 1px}
-  .shot-frame::after{right:-1px;bottom:-1px;border-width:0 1px 1px 0}
-  .shot-frame img{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
-  .shot-cap{display:flex;justify-content:space-between;gap:12px;margin-top:10px;
-            font-size:10px;letter-spacing:.2em;color:rgba(242,232,213,.46);text-transform:uppercase}
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
 
-  .eyebrow{margin:0 0 14px;font-size:11px;letter-spacing:.26em;color:var(--red);
-           text-transform:uppercase;font-weight:700}
-  .lead{margin:0;font-family:var(--serif);font-weight:700;
-        font-size:clamp(25px,3.2vw,38px);line-height:1.55;letter-spacing:.02em;color:#f7eddd}
-  .hero-copy p.body{margin:18px 0 0;font-size:14px;color:rgba(242,232,213,.72);max-width:31em}
-  .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
-  .btn{
-    display:inline-flex;align-items:center;justify-content:center;gap:8px;
-    padding:11px 20px;border:1px solid rgba(242,232,213,.34);border-radius:2px;
-    background:transparent;color:var(--paper);text-decoration:none;
-    font-size:13px;letter-spacing:.12em;transition:background .18s,border-color .18s,color .18s,transform .18s;
-  }
-  .btn:hover{border-color:rgba(242,232,213,.72);transform:translateY(-1px)}
-  .btn.primary{background:var(--red);border-color:var(--red);color:#fff8ec;font-weight:700}
-  .btn.primary:hover{background:#c9463a;border-color:#c9463a}
-  .hint{margin:14px 0 0;font-size:11px;letter-spacing:.08em;color:rgba(242,232,213,.4)}
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
 
-  /* ---------- 六关 ---------- */
-  .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;
-                padding-bottom:14px;border-bottom:1px solid rgba(242,232,213,.2)}
-  .section-head h2{margin:0;font:700 clamp(22px,2.6vw,30px)/1.3 var(--serif);letter-spacing:.06em}
-  .section-head p{margin:0;font-size:11px;letter-spacing:.2em;color:rgba(242,232,213,.46);
-                  text-transform:uppercase;white-space:nowrap}
-  .levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;
-          margin:24px 0 clamp(52px,7vw,84px)}
-  .level{
-    display:flex;flex-direction:column;min-width:0;
-    background:var(--paper);color:var(--ink);text-decoration:none;
-    border:1px solid rgba(44,33,25,.22);
-    box-shadow:0 14px 34px rgba(0,0,0,.36);
-    transition:transform .2s,box-shadow .2s,border-color .2s;
-  }
-  .level:hover{transform:translateY(-5px);box-shadow:0 24px 48px rgba(0,0,0,.46);border-color:rgba(181,59,49,.6)}
-  .level figure{margin:0;padding:7px;background:#0b0910}
-  .level figure img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;
-                    image-rendering:pixelated;image-rendering:crisp-edges}
-  .level-body{display:flex;flex:1;flex-direction:column;padding:14px 15px 15px}
-  .kicker{font-size:9.5px;letter-spacing:.16em;color:var(--red);font-weight:700;text-transform:uppercase}
-  .level h3{margin:6px 0 0;font:700 23px/1.2 var(--serif);letter-spacing:.04em}
-  .level h3 small{display:inline-block;margin-left:6px;font:400 11px/1.3 var(--sans);
-                  letter-spacing:.1em;color:var(--muted)}
-  .level p{margin:8px 0 0;font-size:12.5px;line-height:1.65;color:#5b4a38}
-  .go{margin-top:auto;padding-top:14px;font-size:11px;letter-spacing:.12em;color:var(--red);font-weight:700}
-  .go::after{content:"  →";transition:margin .18s}
-  .level:hover .go::after{margin-left:4px}
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
 
-  /* ---------- 设计原则 ---------- */
-  .principles{
-    margin:0 0 clamp(52px,7vw,84px);padding:clamp(24px,4vw,42px);
-    background:var(--paper);color:var(--ink);
-    border:1px solid rgba(44,33,25,.22);box-shadow:0 18px 50px rgba(0,0,0,.38);
-    position:relative;
-  }
-  .principles::before{
-    content:"";position:absolute;left:0;top:0;bottom:0;width:6px;
-    background:linear-gradient(var(--red),#7e2721);
-  }
-  .principles .head{display:flex;align-items:baseline;justify-content:space-between;gap:20px;
-                    padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:24px}
-  .principles h2{margin:0;font:700 clamp(21px,2.4vw,27px)/1.35 var(--serif);letter-spacing:.06em}
-  .principles .head span{font:700 10px/1 var(--sans);letter-spacing:.22em;color:var(--red);text-transform:uppercase}
-  .pillars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
-  .pillar .num{font:700 11px/1 var(--sans);letter-spacing:.18em;color:var(--red)}
-  .pillar h4{margin:9px 0 8px;font:700 17px/1.4 var(--serif);letter-spacing:.04em}
-  .pillar p{margin:0;font-size:12.5px;line-height:1.75;color:#5b4a38}
+    /* 顶部导航 */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 20px 0;
+    }
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .site-title {
+      font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .site-title:hover { text-decoration: none; }
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      font-size: 14px;
+    }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--ink); }
 
-  /* ---------- 终章 ---------- */
-  .endings{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:24px 0 clamp(52px,7vw,84px)}
-  .ending{position:relative;display:block;text-decoration:none;background:#0b0910;
-          border:1px solid rgba(242,232,213,.18);overflow:hidden}
-  .ending img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;
-              image-rendering:pixelated;image-rendering:crisp-edges;transition:transform .3s,opacity .3s}
-  .ending:hover img{transform:scale(1.015);opacity:.92}
-  .ending .cap{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
-               padding:13px 15px;background:var(--paper);color:var(--ink)}
-  .ending .cap b{font:700 17px/1.3 var(--serif);letter-spacing:.06em}
-  .ending .cap span{font-size:10px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
-  .ending .cap em{font-style:normal;font-size:10px;letter-spacing:.12em;color:var(--red);font-weight:700}
+    /* 首屏 */
+    .hero {
+      padding: 56px 0 40px;
+    }
+    .meta-tag {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+      font-size: 32px;
+      line-height: 1.35;
+      margin: 0 0 18px;
+      font-weight: 700;
+    }
+    .lead {
+      font-size: 16.5px;
+      color: #3a3833;
+      margin: 0 0 28px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 36px;
+    }
+    .btn {
+      display: inline-block;
+      padding: 10px 20px;
+      border-radius: 4px;
+      font-size: 15px;
+      font-weight: 500;
+      transition: background 0.15s ease;
+    }
+    .btn-primary {
+      background: var(--ink);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: #3d3b36;
+      text-decoration: none;
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid #c9c5b9;
+    }
+    .btn-secondary:hover {
+      background: var(--surface);
+      text-decoration: none;
+    }
 
-  /* ---------- 操作 ---------- */
-  .howto{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
-         gap:clamp(26px,4vw,50px);align-items:start;margin-bottom:clamp(52px,7vw,84px)}
-  .howto h2{margin:0 0 12px;font:700 clamp(21px,2.4vw,27px)/1.35 var(--serif)}
-  .howto p{margin:0;font-size:13px;color:rgba(242,232,213,.68);max-width:32em}
-  .keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:11px 16px;align-items:center}
-  .keys .k{display:flex;flex-wrap:wrap;gap:5px}
-  kbd{
-    display:inline-grid;place-items:center;min-width:34px;height:29px;padding:0 8px;
-    border:1px solid rgba(242,232,213,.34);border-bottom-width:2px;border-radius:3px;
-    background:#1c1723;color:#f7eddd;font:600 11px/1 var(--sans);letter-spacing:.06em;
-  }
-  .keys .d{font-size:12.5px;color:rgba(242,232,213,.68)}
-  .keys .d b{color:var(--paper);font-weight:600}
-  .fine{margin-top:20px;padding-top:16px;border-top:1px solid rgba(242,232,213,.14);
-        font-size:11.5px;line-height:1.8;color:rgba(242,232,213,.48)}
+    figure {
+      margin: 0;
+    }
+    .hero-img {
+      width: 100%;
+      display: block;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: #1a1816;
+    }
+    figcaption {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
 
-  /* ---------- 页脚 ---------- */
-  .foot{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;
-        padding-top:22px;border-top:1px solid rgba(242,232,213,.16);
-        font-size:10.5px;letter-spacing:.1em;color:rgba(242,232,213,.4)}
-  .foot b{color:rgba(242,232,213,.6);font-weight:600}
-  .foot .right{text-align:right;white-space:nowrap}
-  .foot a{color:rgba(242,232,213,.7);text-decoration:none;border-bottom:1px solid rgba(242,232,213,.28)}
-  .foot a:hover{color:var(--paper);border-color:rgba(242,232,213,.7)}
+    /* 章节通用 */
+    section {
+      padding: 40px 0;
+      border-top: 1px solid var(--border);
+    }
+    h2 {
+      font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+      font-size: 22px;
+      margin: 0 0 8px;
+    }
+    .section-desc {
+      color: var(--muted);
+      font-size: 14.5px;
+      margin: 0 0 28px;
+    }
 
-  @media (max-width:900px){
-    .hero{grid-template-columns:1fr;gap:28px}
-    .hero-copy{order:-1}
-    .levels{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .pillars{grid-template-columns:1fr}
-    .principles .head{flex-direction:column;align-items:flex-start;gap:7px}
-    .howto{grid-template-columns:1fr}
-  }
-  @media (max-width:600px){
-    .page{padding:18px 16px 52px}
-    .top{align-items:flex-start}
-    .top-meta{display:none}
-    .levels,.endings{grid-template-columns:1fr}
-    .section-head{flex-direction:column;align-items:flex-start;gap:6px}
-    .section-head p{white-space:normal}
-    .cta .btn{flex:1 1 auto}
-    .foot{flex-direction:column}
-    .foot .right{text-align:left;white-space:normal}
-    .keys{grid-template-columns:1fr;gap:6px}
-    .keys .k{margin-top:8px}
-  }
-</style>
-  <link rel="icon" type="image/png" href="favicon.png">
+    /* 关卡列表 */
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 28px 24px;
+    }
+    @media (max-width: 600px) {
+      .level-grid { grid-template-columns: 1fr; }
+    }
+    .level-item img {
+      width: 100%;
+      display: block;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      background: #1a1816;
+    }
+    .level-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .level-title {
+      font-size: 16.5px;
+      font-weight: 600;
+      margin: 0 0 6px;
+    }
+    .level-title a { color: var(--ink); }
+    .level-title a:hover { color: var(--accent); }
+    .level-desc {
+      font-size: 14px;
+      color: #4a4842;
+      margin: 0;
+    }
+
+    /* 操作说明 */
+    .key-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 20px;
+    }
+    .key-list li {
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 14.5px;
+    }
+    .key-list li:last-child { border-bottom: none; }
+    kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      font-size: 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--surface);
+      border: 1px solid #d5d1c6;
+      border-radius: 3px;
+      margin-right: 6px;
+      color: var(--ink);
+    }
+    .note-box {
+      background: var(--surface);
+      padding: 16px 20px;
+      border-radius: 4px;
+      font-size: 14px;
+      color: #4a4842;
+    }
+
+    /* 页脚 */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0 48px;
+      font-size: 13.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+  </style>
 </head>
 <body>
-<main class="page">
 
-  <header class="top">
-    <div class="brand">
-      <span class="seal" aria-hidden="true">猫</span>
-      <div class="wordmark">猫と管理人<small>NEKO TO KANRININ</small></div>
+  <header>
+    <div class="wrap nav">
+      <a href="index.html" class="site-title">猫と管理人</a>
+      <div class="nav-links">
+        <a href="hub.html">开始试玩</a>
+        <a href="case.html">设计笔记</a>
+        <a href="https://github.com/wzx1506016922/neko-to-kanrinin" target="_blank" rel="noopener">GitHub</a>
+      </div>
     </div>
-    <div class="top-meta">A rhythm game in six rooms<br>960 × 540 · no build</div>
   </header>
 
-  <section class="hero">
-    <figure class="shot-frame" style="margin:0">
-      <img src="shots/hub.png" width="960" height="540"
-           alt="夜里的旧公寓房间，白猫坐在床边，管理人的影子落在门口">
-      <figcaption class="shot-cap"><span>第一夜 · 夜の部屋</span><span>hub.html</span></figcaption>
-    </figure>
-    <div class="hero-copy">
-      <p class="eyebrow">一夜六景 · 声音短剧</p>
-      <h1 class="lead">一栋旧公寓，<br>一只偷偷养着的猫，<br>一个管理人。</h1>
-      <p class="body">六段短剧，六个只有一个动作的场景。在该出声的时候出声，在该安静的时候安静——先听见，再看见。</p>
-      <div class="cta">
-        <a class="btn primary" href="hub.html">进入房间</a>
-        <a class="btn" href="#levels">看六关</a>
-        <a class="btn" href="ending.html?end=good&amp;ranks=S,S,A&amp;mute=1">预览终章</a>
+  <main class="wrap">
+    <div class="hero">
+      <div class="meta-tag">个人玩法原型 · 网页端直接游玩 · 2026</div>
+      <h1>猫と管理人</h1>
+      <p class="lead">
+        一个受《节奏天国》启发做的听觉节奏小游戏。点子来自日本留学的日常——在禁止养宠物的旧公寓里偷偷养猫，顺着这种提心吊胆的体验，把偷养猫、抢超市半价便当、挤末班车、考场偷瞄做成了六个 70 秒左右的短剧关卡。
+      </p>
+      <div class="actions">
+        <a href="hub.html" class="btn btn-primary">进入房间开始试玩 →</a>
+        <a href="case.html" class="btn btn-secondary">阅读设计笔记</a>
       </div>
-      <p class="hint">双击页面即可游玩 · 无需安装 · 存档留在本机</p>
+
+      <figure>
+        <img src="shots/hub.png" alt="夜里的旧公寓房间，猫在房间中央" class="hero-img" />
+        <figcaption>主房间（hub）：点击房间里的物件可以进入「家 / 社会 / 学校」三个区域，共六关。</figcaption>
+      </figure>
     </div>
-  </section>
 
-  <section id="levels">
-    <div class="section-head">
-      <h2>六个房间，六次屏住呼吸</h2>
-      <p>家 · 社会 · 学校 · 各两关</p>
-    </div>
-    <div class="levels">
+    <section id="levels">
+      <h2>六个关卡</h2>
+      <p class="section-desc">每关 70–77 秒，可以直接点标题进入单关试玩。建议戴耳机或打开声音。</p>
 
-      <a class="level" href="home960.html">
-        <figure><img src="shots/home.png" width="960" height="540" loading="lazy"
-          alt="夜里的房间，猫和主人公站在床边"></figure>
-        <div class="level-body">
-          <span class="kicker">家 · 第 1 关 · 74 秒</span>
-          <h3>追毛 <small>毛を追う</small></h3>
-          <p>管理员上楼时，猫不能出声。追着毛团在房间里跑，脚步要踩在拍子上。</p>
-          <span class="go">进入关卡</span>
-        </div>
-      </a>
+      <div class="level-grid">
+        <article class="level-item">
+          <a href="home960.html"><img src="shots/home.png" alt="追毛关卡截图" /></a>
+          <div class="level-meta">家 · 第 1 关</div>
+          <h3 class="level-title"><a href="home960.html">追毛（毛を追う）</a></h3>
+          <p class="level-desc">跟着猫叫的节奏在房间里拦截毛团；管理人上楼时必须停手，不能出声。</p>
+        </article>
 
-      <a class="level" href="intercom.html">
-        <figure><img src="shots/intercom.png" width="960" height="540" loading="lazy"
-          alt="玄关，监视器里是戴帽子的访客，猫站在门前的包裹上"></figure>
-        <div class="level-body">
-          <span class="kicker">家 · 第 2 关 · 74 秒</span>
-          <h3>インターホン <small>视频门铃</small></h3>
-          <p>门不开。门外是谁，只能靠门铃后面那一下小声音。</p>
-          <span class="go">进入关卡</span>
-        </div>
-      </a>
+        <article class="level-item">
+          <a href="intercom.html"><img src="shots/intercom.png" alt="视频门铃关卡截图" /></a>
+          <div class="level-meta">家 · 第 2 关</div>
+          <h3 class="level-title"><a href="intercom.html">インターホン（视频门铃）</a></h3>
+          <p class="level-desc">门外可能是快递、管理处或推销，靠声音分辨该怎么应答，同时按住想叫的猫。</p>
+        </article>
 
-      <a class="level" href="bento.html">
-        <figure><img src="shots/bento.png" width="960" height="540" loading="lazy"
-          alt="超市柜台，半价贴纸旁，有人伸手去抢便当"></figure>
-        <div class="level-body">
-          <span class="kicker">社会 · 第 1 关 · 70 秒</span>
-          <h3>半額 <small>半价便当</small></h3>
-          <p>八点贴打折贴纸，有人伸手就抢回来。听见「嘶」贴纸，再按下「啪」。</p>
-          <span class="go">进入关卡</span>
-        </div>
-      </a>
+        <article class="level-item">
+          <a href="bento.html"><img src="shots/bento.png" alt="半价便当关卡截图" /></a>
+          <div class="level-meta">社会 · 第 1 关</div>
+          <h3 class="level-title"><a href="bento.html">半額（半价便当）</a></h3>
+          <p class="level-desc">晚上八点超市贴打折签。听清贴纸声的真假，真贴才伸手，假动作不能按。</p>
+        </article>
 
-      <a class="level" href="train.html">
-        <figure><img src="shots/train.png" width="960" height="540" loading="lazy"
-          alt="末班车车厢，主人公抱着装猫的包，乘客在两侧站着"></figure>
-        <div class="level-body">
-          <span class="kicker">社会 · 第 2 关 · 74 秒</span>
-          <h3>終電 <small>末班车</small></h3>
-          <p>末班车上，猫在包里；车往哪边压，就往反侧撑。</p>
-          <span class="go">进入关卡</span>
-        </div>
-      </a>
+        <article class="level-item">
+          <a href="train.html"><img src="shots/train.png" alt="末班车关卡截图" /></a>
+          <div class="level-meta">社会 · 第 2 关</div>
+          <h3 class="level-title"><a href="train.html">終電（末班车）</a></h3>
+          <p class="level-desc">把猫装在通勤包里坐末班车。一边稳住包里的猫，一边顺着车厢晃动往反方向撑。</p>
+        </article>
 
-      <a class="level" href="exam.html">
-        <figure><img src="shots/exam.png" width="960" height="540" loading="lazy"
-          alt="教室里，老师站在黑板前，同桌低头写字，主角的手停在卷子上"></figure>
-        <div class="level-body">
-          <span class="kicker">学校 · 第 1 关 · 77 秒</span>
-          <h3>カンニング <small>考试作弊</small></h3>
-          <p>小抄压在卷子底下，听到动静就停笔。椅子一响，手就要收回来。</p>
-          <span class="go">进入关卡</span>
-        </div>
-      </a>
+        <article class="level-item">
+          <a href="exam.html"><img src="shots/exam.png" alt="考试作弊关卡截图" /></a>
+          <div class="level-meta">学校 · 第 1 关</div>
+          <h3 class="level-title"><a href="exam.html">カンニング（考场偷瞄）</a></h3>
+          <p class="level-desc">听见老师推椅子的动静就按住笔装模作样，听到翻页声再松手。</p>
+        </article>
 
-      <a class="level" href="band.html">
-        <figure><img src="shots/band.png" width="960" height="540" loading="lazy"
-          alt="黄昏的轻音部，三名乐手在排练，猫从音箱旁探出头"></figure>
-        <div class="level-body">
-          <span class="kicker">学校 · 第 2 关 · 70 秒</span>
-          <h3>合わせ <small>軽音部</small></h3>
-          <p>放课后的轻音部。鼓一下一下撞在包上，猫跟着抖。</p>
-          <span class="go">进入关卡</span>
-        </div>
-      </a>
-
-    </div>
-  </section>
-
-  <section class="principles">
-    <div class="head">
-      <h2>三件只做对一次的事</h2>
-      <span>design notes</span>
-    </div>
-    <div class="pillars">
-      <div class="pillar">
-        <span class="num">01</span>
-        <h4>先听见，再看见</h4>
-        <p>每个动作——包括假动作——都在音频里有一拍。预告和落点成对出现，闭着眼睛也能跟完整张谱。</p>
+        <article class="level-item">
+          <a href="band.html"><img src="shots/band.png" alt="轻音部关卡截图" /></a>
+          <div class="level-meta">学校 · 第 2 关</div>
+          <h3 class="level-title"><a href="band.html">合わせ（放课后轻音部）</a></h3>
+          <p class="level-desc">跟着鼓点和吉他扫弦的预告拍按键，别让包里的猫在排练室里露馅。</p>
+        </article>
       </div>
-      <div class="pillar">
-        <span class="num">02</span>
-        <h4>一次只练一件事</h4>
-        <p>教学谱把预告、落点、假动作拆成单独的小节，先让耳朵记住，再把它们混在一起。</p>
-      </div>
-      <div class="pillar">
-        <span class="num">03</span>
-        <h4>不中途宣判</h4>
-        <p>每一关都打完再结算。失误按类型记账，结算页只报偏差，告诉你是抢了还是拖了。</p>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <section>
-    <div class="section-head">
-      <h2>终章 · 三枚印章</h2>
-      <p>两枚结局 · 取决于最差的一枚</p>
-    </div>
-    <div class="endings">
-      <a class="ending" href="ending.html?end=good&amp;ranks=S,S,A&amp;mute=1">
-        <img src="shots/ending-good.png" width="960" height="540" loading="lazy"
-             alt="天亮后的房间，纸卡上写着「夜明け」，猫睡在门口">
-        <span class="cap"><b>夜明け</b><span>good ending</span><em>预览 →</em></span>
-      </a>
-      <a class="ending" href="ending.html?end=bad&amp;ranks=S,B,C&amp;mute=1">
-        <img src="shots/ending-bad.png" width="960" height="540" loading="lazy"
-             alt="变冷的房间，纸卡上写着「見つかった」，门口只剩项圈">
-        <span class="cap"><b>見つかった</b><span>bad ending</span><em>预览 →</em></span>
-      </a>
-    </div>
-  </section>
-
-  <section class="howto">
-    <div>
+    <section id="controls">
       <h2>怎么玩</h2>
-      <p>大多数关只有一个键：<b>空格</b>，或者直接点画面。两个例外是把同一个键拆成两种动作——按住猫，和左右撑住。</p>
-      <p class="fine">新存档默认从「教学」开始，窗口更宽，画面会提示下一拍做什么。教学成绩不计 BEST；在开始画面切到「普通」，拿到 B 之后才会解锁「困难」。</p>
-    </div>
-    <div>
-      <div class="keys">
-        <span class="k"><kbd>空格</kbd><kbd>点击</kbd></span>
-        <span class="d"><b>追毛 / 半額 / カンニング / 合わせ</b> —— 该出声的一拍按下</span>
+      <p class="section-desc">尽量把操作压到最简，大多数关卡只用单键，方便把注意力留在听声音上。</p>
 
-        <span class="k"><kbd>空格</kbd></span>
-        <span class="d"><b>インターホン</b> —— 应答 / 按住通话</span>
+      <ul class="key-list">
+        <li><kbd>空格</kbd><kbd>鼠标点击</kbd> 追毛 / 半額 / カンニング / 合わせ 的主要动作键</li>
+        <li><kbd>空格</kbd><kbd>A</kbd> インターホン：空格应答门铃，A 键按住猫</li>
+        <li><kbd>空格</kbd><kbd>A</kbd><kbd>D</kbd> 終電：空格管包，A / D 往车厢倾斜的反侧撑住</li>
+        <li><kbd>Esc</kbd> 通用暂停 / 继续</li>
+      </ul>
 
-        <span class="k"><kbd>A</kbd></span>
-        <span class="d"><b>インターホン</b> —— 按住猫，别让它叫</span>
-
-        <span class="k"><kbd>A</kbd><kbd>D</kbd></span>
-        <span class="d"><b>終電</b> —— 车厢往哪边压，就往反侧撑；空格管包</span>
-
-        <span class="k"><kbd>Esc</kbd></span>
-        <span class="d"><b>六关通用</b> —— 暂停 / 继续；窗口失焦会自动暂停</span>
+      <div class="note-box">
+        <strong>难度与结局说明：</strong>新存档默认从「教学」开始，先把声音信号拆开练一遍；在开始界面切到「普通」拿到 B 以上会解锁「困难」。三个区域各拿一枚印章后，房间里会出现信件，根据三枚印章里最差的一枚决定两种结局。
       </div>
-    </div>
-  </section>
+    </section>
+  </main>
 
-  <footer class="foot">
+  <footer class="wrap">
+    <div>王照鑫 · 个人游戏作品集（2026）</div>
     <div>
-      <b>猫と管理人</b> · 六关 + 终章 · 960 × 540<br>
-      零构建：HTML + Canvas + Web Audio；存档写入 localStorage。
-    </div>
-    <div class="right">
-      从 <b>hub.html</b> 进入，猫走到哪个物件就选哪一关。<br>
-      <a href="case.html">制作笔记 + 45 秒实机片段 →</a><br>
-      所有页面都可以直接用浏览器打开。
+      <a href="case.html">设计笔记</a> ·
+      <a href="https://github.com/wzx1506016922/neko-to-kanrinin" target="_blank" rel="noopener">GitHub</a>
+      <!-- 如需放邮箱，取消下面这行注释并替换即可 -->
+      <!-- · <a href="mailto:your-email@example.com">联系邮箱</a> -->
     </div>
   </footer>
 
-</main>
 </body>
 </html>
